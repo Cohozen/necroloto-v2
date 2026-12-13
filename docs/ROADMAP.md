@@ -53,6 +53,7 @@ non câblé côté web.
 ## 🛠️ Tech / dette
 
 - `pnpm lint` est rouge (3 erreurs Biome préexistantes).
-- L'API n'a quasiment pas de tests unitaires (seul `packages/shared` est couvert).
+- Couverture de tests encore mince : le harnais e2e (API + Playwright) existe, mais ne couvre que le
+  secret des paris, les verrous, la visibilité PENDING et le draft.
 - Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,
   `db-inventory.mjs`) et `NEON_DATABASE_URL` dans `.env.example` : à retirer.

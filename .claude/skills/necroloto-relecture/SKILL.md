@@ -76,7 +76,10 @@ that bypasses visibility filters.
 ## 4. Tests
 
 A function written or modified in `apps/api` or `packages/shared` without a test that would fail
-if it broke: report it (socle rule; the `tests-lot` sub-agent should have written it).
+if it broke, a route behaviour (guard, visibility, status code) without an e2e spec in
+`apps/api/test/`, or a screen or flow changed without a Playwright spec in `apps/web/e2e/`: report
+it (socle rule; the `tests-lot` sub-agent should have written it). A test pointed at another
+database than `necroloto_test` is a blocking issue.
 
 ## 5. Over-engineering
 

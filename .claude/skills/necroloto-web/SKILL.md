@@ -22,8 +22,12 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
   API's `FRONTEND_ORIGIN`.
 - Biome: `css.parser.tailwindDirectives: true` parses Tailwind v4 at-rules; `routeTree.gen.ts` and
   `docs/mockups/**` are ignored; `src/components/ui/**` has a11y overrides for vendored shadcn.
-- No test runner: the web's check is `pnpm --filter necroloto-web build` (`tsc -b`) plus a pass in
-  the browser preview (`.claude/launch.json` → `web`).
+- Checks: `pnpm --filter necroloto-web build` (`tsc -b`) and the Playwright e2e
+  (`pnpm --filter necroloto-web test:e2e`, `playwright.config.ts`, specs in `e2e/`). Playwright
+  loads `.env.local`, `.env.test.local` and `../api/.env` (for `CLERK_SECRET_KEY`, required by
+  `@clerk/testing`'s `clerkSetup`). ⚠️ `signInAsTestUser` waits for `window.Clerk` before
+  `clerk.signIn`: on a cold Vite start it appears after `@clerk/testing` starts polling it.
+  The browser preview (`.claude/launch.json` → `web`) stays for a visual pass.
 
 ## Design system
 

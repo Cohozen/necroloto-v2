@@ -41,9 +41,15 @@ Railway, web on Vercel, **a push on `main` deploys both**.
 - `pnpm build` — Turbo build (shared → api → web). API build = `prisma generate && nest build`.
 - `pnpm --filter necroloto-api start:dev` — run the API locally (port 3000).
 - `pnpm --filter necroloto-web dev` — run the web app (Vite, port 5173).
-- `pnpm --filter necroloto-web build` — web build (`tsc -b && vite build`), the web's only check.
+- `pnpm --filter necroloto-web build` — web build (`tsc -b && vite build`).
 - `pnpm --filter @necroloto/shared test` — scoring unit tests (`node:test`).
 - `pnpm --filter necroloto-api test` — API unit tests (Jest, `src/**/*.spec.ts`).
+- `pnpm --filter necroloto-api test:e2e` — API e2e (Jest + supertest, `test/*.e2e-spec.ts`): the
+  real `AppModule` on the local test database `necroloto_test` (created and migrated by
+  `scripts/test-db.cjs`, which refuses any other host), Clerk faked by a header, Wikidata cut off.
+- `pnpm --filter necroloto-web test:e2e` — web e2e (Playwright, `apps/web/e2e/`): starts the API on
+  the reseeded test database (`start:e2e`, built into `dist-e2e/`) and Vite on ports 3100 / 5174,
+  signs in with the e2e Clerk account, stops both at the end. `pnpm test:e2e` runs both suites.
 - `pnpm lint` / `pnpm format` — Biome (read-only / write).
 - Integration checks (need `apps/api/.env`, run against the **local** Supabase, mostly read-only):
   `node apps/api/scripts/verify-phase3.mjs`, `verify-auth.mjs`, `verify-storage.mjs`,
@@ -71,8 +77,11 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
 - **Clone prod data**: `apps/api/scripts/clone-prod-to-local.sh` dumps prod *data only* and loads
   it locally. **Storage files (images) are NOT copied**. The dump contains real user data — keep
   it out of git.
-- **Authenticated browser preview**: a dedicated e2e account (password login on the Clerk dev
-  instance) lives in `apps/web/.env.test.local` (gitignored) as `LOGIN_TEST` / `PASSWORD_TEST`.
+- **e2e account**: a dedicated account (password login on the Clerk dev instance) lives in
+  `apps/web/.env.test.local` (gitignored) as `LOGIN_TEST` / `PASSWORD_TEST`, used by Playwright and
+  by the authenticated browser preview.
+- **Test database**: `necroloto_test`, next to the local clone on the same Postgres. Both e2e suites
+  wipe it at each run; never point them at the clone or at prod.
 
 ## Gotchas (learned the hard way)
 
@@ -152,8 +161,9 @@ Order for a lot of code: **implement → `tests-lot` → Codex review → fix �
 commit `docs:`**.
 
 - **`tests-lot`** (`.claude/agents/`, Sonnet) — once the code is written, before the review:
-  writes the missing unit tests for the logic the lot touches and runs the checks of the touched
-  packages. Does not commit, does not touch prod.
+  writes the missing tests (unit, API e2e, Playwright) and runs the checks of the touched packages,
+  e2e suites included — they start and stop the API and the web themselves. Does not commit, does
+  not touch prod.
 - **Codex review** — before each code commit (never for a docs or config commit), Codex
   (Corentin's ChatGPT subscription) reviews the diff applying the skill `necroloto-relecture`.
   Launched in the background, from the repo root:
