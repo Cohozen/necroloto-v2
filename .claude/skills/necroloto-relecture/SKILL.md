@@ -29,7 +29,10 @@ API:
 - another member's picks returned before `isRevealed && betsVisible` (any endpoint returning bets
   or bettors)
 - a mutation without the right guard (`AdminGuard` for catalogue/seasons, `CircleAdminGuard` for
-  circle settings/members); a viewer taken from the body or params instead of `@CurrentClerkId()`;
+  circle settings/members); a viewer taken from the body or params instead of `@CurrentViewer()`/`@CurrentUserId()`; a
+  service or route re-resolving a `clerkId` to a `User`; a new `@Public()` without a reason; a
+  `@UseGuards(ClerkAuthGuard)` re-added (it is global); a nullable `viewer.userId` compared to a
+  nullable column without `!!viewerId &&`;
   a user id/`clerkId` from the body or path used without comparing it to the JWT's user; a new
   route returning bets, users or memberships unfiltered; `Circle.code` in an include
 - a DTO field without a class-validator decorator (the global pipe rejects unknown fields), a date

@@ -33,7 +33,7 @@ Three levels, pick the one that proves the behaviour, often two:
 - **API e2e — `apps/api/test/*.e2e-spec.ts`**: the real `AppModule` over HTTP (supertest) on the
   local test database `necroloto_test`. For anything a route decides: guards, visibility, secrecy,
   locks, validation, status codes. Copy an existing spec: `createTestApp()` (Clerk faked by the
-  `x-test-clerk-id` header, `x-test-admin: 1` for the admin claim, Wikidata cut off),
+  `x-test-clerk-id` header through `test/fake-clerk-auth.guard.ts`, a `ClerkAuthGuard` subclass swapped in with `overrideProvider`, `x-test-admin: 1` for the admin claim, Wikidata cut off),
   `resetDatabase()` in `beforeEach`, builders from `test/fixtures.ts` (add a builder there rather
   than inserting rows inline). Seasons are positioned around now (`createSeason(prisma, 'betting')`).
 - **Web e2e — `apps/web/e2e/*.spec.ts`**: Playwright on the real API + Vite, signed in with the

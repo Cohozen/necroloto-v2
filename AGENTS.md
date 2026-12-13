@@ -106,6 +106,9 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   never the barrel (skill `necroloto-web`).
 - **Global `ValidationPipe`** runs `whitelist` + `forbidNonWhitelisted`: an unknown field is a
   400, so every DTO field needs a class-validator decorator (dates via `@Type(() => Date)`).
+- A nullable `viewer.userId` must never be compared to a nullable column (`null === null` matches):
+  guard with `!!viewerId &&`. In e2e the guard is swapped with `overrideProvider(ClerkAuthGuard)`,
+  `overrideGuard` cannot reach an `APP_GUARD` (skill `necroloto-api`).
 - Nest serializes a `null` handler return as an **empty body**: the web client returns `null` on
   204/empty, else TanStack Query throws.
 - `p-limit` v6 is ESM-only and breaks the CJS build: the job semaphore is hand-rolled.
@@ -117,7 +120,9 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
 - **Scoring is centralized**: `CelebritiesService.recalculatePoints(celebrityId)` is the single
   source of truth, called on celebrity create/update and after bet edits. A death scores only
   bets whose `year` matches the death year; idempotent.
-- **Authorization**: `ClerkAuthGuard` (controller-level, JWT) + method-level `AdminGuard` (global
+- **Authorization**: `ClerkAuthGuard` is **global** (`APP_GUARD`): every route is authenticated
+  unless `@Public()`, and controllers read the caller through `@CurrentViewer()` /
+  `@CurrentUserId()`, never a `clerkId` lookup. Plus method-level `AdminGuard` (global
   admin via the Clerk `public_metadata.roles` claim) and `CircleAdminGuard` (`Membership.role`).
   Catalogue and season mutations = global admin only, circle settings/members = circle admin.
   Exceptions, on purpose: `POST /celebrities/propose` and `GET /celebrities/wikidata/search` are

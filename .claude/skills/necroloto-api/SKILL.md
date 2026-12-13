@@ -19,7 +19,7 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   **enriched inline** (`enrich` → dates/photo/role + facets + `recalculatePoints`).
 - **Visibility, not scoring**: `recalculatePoints` ignores status, so a PENDING that dies still
   scores for its proposer. `findAll`/`search` filter `OR[{APPROVED},{PENDING, proposedBy: viewer}]`,
-  `findOne` returns `null` for a foreign PENDING — an empty 200 body, not a 404, same as an unknown id (admins pass via `@IsAdminClaim()`), `deathFeed` is
+  `findOne` returns `null` for a foreign PENDING — an empty 200 body, not a 404, same as an unknown id (admins pass via `viewer.hasAdminClaim`), `deathFeed` is
   `APPROVED`-only.
 - `proposedBy`/`proposedAt` ride **only** the admin payload (`findPage`: `pending` filter +
   `proposedAt desc` order, plus a `wikidata` axis `linked`/`unlinked` on `wikidataId` null) — never
@@ -89,14 +89,29 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
 Other members' picks stay **secret** until the season is revealed (`SeasonsService.isRevealed` →
 `now ≥ openDate`) **and** the circle has `betsVisible`; the viewer always sees their own. Enforced
 in `celebrities.findOne` (fiche bettors), `bets.rankByYearAndCircle` (leader roster blanked, ranks/
-points kept) and `GET /circle/:id/bets`. The viewer comes from the JWT via `@CurrentClerkId()`
-(`modules/auth/current-user.decorator.ts`) → `User` by `clerkId` (`@unique`, so `findUnique`).
+points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved once by
+`ClerkAuthGuard` (see "Authorization and identity").
 
 ## Authorization and identity
 
+- **Layout** (`modules/auth/`): `auth.module.ts`, `auth.types.ts` (`ClerkClaims`, `Viewer`,
+  `AuthenticatedRequest`), `clerk-claims.ts` (role helpers), `decorators/` (`public`,
+  `current-viewer`, `current-user-id`, one per file), `guards/` (`clerk-auth`, `admin`,
+  `circle-admin`, `membership-owner`).
+- **Authenticated by default.** `ClerkAuthGuard` is global (`APP_GUARD` in `AuthModule`): a
+  controller never carries `@UseGuards(ClerkAuthGuard)`, and `@Public()` opts a route out (only
+  `GET /` health). A new `@Public()` must be justified. The guard verifies the JWT, sets
+  `request.user` (claims, read by `AdminGuard`) and `request.viewer`
+  `{ clerkId, userId | null, hasAdminClaim }` (`userId` is null until the account is provisioned);
+  `CircleAdminGuard` and `MembershipOwnerGuard` read `request.viewer`.
+- **Writing a route**: `@CurrentViewer() viewer: Viewer` when the route works for an unprovisioned
+  account (`POST /users`, reads) or needs `hasAdminClaim`; `@CurrentUserId() viewerId: string`
+  (403 `Unknown user` if not provisioned) for any route acting as a player. Services take the DB
+  user id, never a `clerkId`. Record-level checks (owner, membership) stay in the service. A
+  nullable `viewer.userId` is never compared to a nullable column (`proposedBy === viewerId`
+  matches `null === null`): guard with `!!viewerId &&`.
 - **Identity comes from the JWT only.** A user id, `clerkId` or `userId` in a body or path is never
-  trusted: services take `viewerClerkId` (`@CurrentClerkId()`), resolve it to `User.id`
-  (`clerkId` → `User`) and compare. Writes act **as the caller**: `POST /bets` (own bet, caller still
+  trusted: compare it to the viewer's user id. Writes act **as the caller**: `POST /bets` (own bet, caller still
   a member of the circle), `PATCH /bets/:id/celebrities` (bet owner, still a member), `POST /circle`
   (creator = caller, always `ADMIN`), `POST /membership` (self, the circle `code` is required, role
   always `MEMBER`; `DELETE /membership/:id` stays). Self-only reads/writes: `GET /bets/user/:userId`,
@@ -167,7 +182,7 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
 - `PushService` (lib `web-push`, VAPID) is a **no-op without `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`**
   (boot warns). Subscriptions live in `PushSubscription` (`endpoint @unique`, `p256dh`/`auth`,
   owned by `userId`); endpoints answering **404/410 are pruned** on send.
-- API (`ClerkAuthGuard` + `@CurrentClerkId()`): `POST /push/subscribe` (upsert by endpoint),
+- API (global `ClerkAuthGuard` + `@CurrentUserId()`): `POST /push/subscribe` (upsert by endpoint),
   `DELETE /push/subscribe` (body `{ endpoint }`), `GET /push/vapid-public-key`, `POST /push/test`
   (global admin) → `{ enabled, subscriptions }`.
 - `toPushPayload` derives a deep-link `url` from the notification `data` (`celebrityId` → fiche,
