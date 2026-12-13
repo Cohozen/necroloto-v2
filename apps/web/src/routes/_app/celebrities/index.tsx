@@ -66,7 +66,11 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
     const createBet = useCreateBet();
     const replaceBet = useReplaceBetCelebrities();
 
-    const yearBets = useMemo(() => bets.filter((b) => b.year === year), [bets, year]);
+    // Only bets of circles the player is still in: the API refuses to edit the others.
+    const yearBets = useMemo(() => {
+        const myCircleIds = new Set(circles.map((circle) => circle.id));
+        return bets.filter((b) => b.year === year && !!b.circleId && myCircleIds.has(b.circleId));
+    }, [bets, year, circles]);
 
     const [circleId, setCircleId] = useState<string | undefined>(
         () => yearBets[0]?.circleId ?? circles[0]?.id,

@@ -180,7 +180,7 @@ export function useJoinCircleByCode() {
         mutationFn: async ({ code, userId }: { code: string; userId: string }) => {
             const circle = await api.get<ApiCircle | null>(`/circle/code/${code}`);
             if (!circle) throw new Error('Aucun cercle ne correspond à ce code.');
-            const payload: CreateMembershipPayload = { userId, circleId: circle.id };
+            const payload: CreateMembershipPayload = { userId, circleId: circle.id, code };
             await api.post<ApiMembership>('/membership', payload);
             return circle;
         },

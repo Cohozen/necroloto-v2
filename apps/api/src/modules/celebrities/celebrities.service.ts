@@ -414,7 +414,8 @@ export class CelebritiesService {
                 CelebritiesOnBet: {
                     include: {
                         bet: {
-                            include: { user: true, Circle: true },
+                            // Never the invite code: a former member still sees their own bet.
+                            include: { user: true, Circle: { omit: { code: true } } },
                         },
                     },
                 },

@@ -4,16 +4,13 @@ import {
     ConflictException,
     ForbiddenException,
     Injectable,
+    NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CelebritiesService } from '../celebrities/celebrities.service';
 import { SeasonsService } from '../seasons/seasons.service';
-import { AddCelebrityToBetDto } from './dto/add-celebrity-to-bet.dto';
 import { CreateBetDto } from './dto/create-bet.dto';
-import { SearchBetDto } from './dto/search-bet.dto';
-import { UpdateBetDto } from './dto/update-bet.dto';
-import { UpdatePointsDto } from './dto/update-points.dto';
 
 export type SortByRank = 'points' | 'death';
 
@@ -116,8 +113,33 @@ export class BetsService {
         }
     }
 
-    async create(createBetDto: CreateBetDto) {
+    /** DB id of the authenticated caller; an unknown Clerk id may not act. */
+    private async requireViewerId(viewerClerkId: string | undefined): Promise<string> {
+        const viewer = viewerClerkId
+            ? await this.prisma.user.findUnique({
+                  where: { clerkId: viewerClerkId },
+                  select: { id: true },
+              })
+            : null;
+        if (!viewer) throw new ForbiddenException('Unknown user');
+        return viewer.id;
+    }
+
+    async create(createBetDto: CreateBetDto, viewerClerkId: string | undefined) {
         const { celebrityIds = [], ...betData } = createBetDto;
+
+        // The bet belongs to the caller, in a circle they are a member of.
+        const viewerId = await this.requireViewerId(viewerClerkId);
+        if (betData.userId !== viewerId) {
+            throw new ForbiddenException('A bet can only be created for yourself');
+        }
+        if (betData.circleId) {
+            const membership = await this.prisma.membership.findFirst({
+                where: { circleId: betData.circleId, userId: viewerId },
+                select: { id: true },
+            });
+            if (!membership) throw new ForbiddenException('Not a member of this circle');
+        }
 
         // Gate against the season phase + the circle's "new bets" flag.
         const circle = betData.circleId
@@ -157,16 +179,28 @@ export class BetsService {
      * updateBetWithCelebrities). pgBouncer-safe: uses a batched transaction
      * instead of an interactive one.
      */
-    async replaceCelebrities(betId: string, keys: string[]) {
-        // Gate against the season phase + the circle's "editable list" flag.
+    async replaceCelebrities(betId: string, keys: string[], viewerClerkId: string | undefined) {
+        const viewerId = await this.requireViewerId(viewerClerkId);
         const bet = await this.prisma.bet.findUnique({
             where: { id: betId },
             include: { Circle: true },
         });
-        if (bet) await this.assertCanBet(bet.year, 'edit', bet.Circle?.allowEdit);
+        if (!bet) throw new NotFoundException('Bet not found');
+        if (bet.userId !== viewerId) throw new ForbiddenException('Not your bet');
+        if (bet.circleId) {
+            // A player removed from the circle keeps their old bet but may not edit it.
+            const membership = await this.prisma.membership.findFirst({
+                where: { circleId: bet.circleId, userId: viewerId },
+                select: { id: true },
+            });
+            if (!membership) throw new ForbiddenException('Not a member of this circle');
+        }
+
+        // Gate against the season phase + the circle's "editable list" flag.
+        await this.assertCanBet(bet.year, 'edit', bet.Circle?.allowEdit);
 
         const ids = await this.resolveCelebrityIds(keys);
-        if (bet) await this.assertNoDeceased(ids, bet.year);
+        await this.assertNoDeceased(ids, bet.year);
 
         await this.prisma.$transaction([
             this.prisma.celebritiesOnBet.deleteMany({ where: { betId } }),
@@ -238,29 +272,20 @@ export class BetsService {
         });
     }
 
-    /** Rank of a given user in a circle/year leaderboard (0 if they have no bet). */
-    async positionOfUser(
-        userId: string,
+    /** The leaderboard route: members only, like the "Paris" tab (non-members get nothing). */
+    async rankForViewer(
         circleId: string,
         year: number,
-        sort: SortByRank = 'points',
-    ): Promise<number> {
-        const ranked = await this.rankByYearAndCircle(circleId, year, sort);
-        return ranked.find((b) => b.userId === userId)?.rank ?? 0;
-    }
-
-    async findAll() {
-        return this.prisma.bet.findMany({
-            include: {
-                user: true,
-                Circle: true,
-                CelebritiesOnBet: {
-                    include: {
-                        celebrity: true,
-                    },
-                },
-            },
+        sort: SortByRank,
+        viewerClerkId: string | undefined,
+    ) {
+        const viewerId = await this.requireViewerId(viewerClerkId);
+        const membership = await this.prisma.membership.findFirst({
+            where: { circleId, userId: viewerId },
+            select: { id: true },
         });
+        if (!membership) return [];
+        return this.rankByYearAndCircle(circleId, year, sort, viewerClerkId);
     }
 
     async findOne(id: string) {
@@ -278,12 +303,17 @@ export class BetsService {
         });
     }
 
-    async findByUser(userId: string) {
+    /** The caller's own bets, every season (their picks are never secret to them). */
+    async findByUser(userId: string, viewerClerkId: string | undefined) {
+        const viewerId = await this.requireViewerId(viewerClerkId);
+        if (userId !== viewerId) throw new ForbiddenException("Another player's bets are private");
+
         return this.prisma.bet.findMany({
             where: { userId },
             include: {
                 user: true,
-                Circle: true,
+                // A former member must not keep the invite code through their history.
+                Circle: { omit: { code: true } },
                 CelebritiesOnBet: {
                     include: {
                         celebrity: true,
@@ -326,105 +356,5 @@ export class BetsService {
             include: betInclude,
         });
         return revealed ? bets : bets.filter((b) => b.userId === viewerId);
-    }
-
-    async findByCircle(circleId: string) {
-        return this.prisma.bet.findMany({
-            where: { circleId },
-            include: {
-                user: true,
-                Circle: true,
-                CelebritiesOnBet: {
-                    include: {
-                        celebrity: true,
-                    },
-                },
-            },
-        });
-    }
-
-    async search(searchBetDto: SearchBetDto) {
-        const { userId, circleId, year } = searchBetDto;
-
-        return this.prisma.bet.findMany({
-            where: {
-                ...(userId && { userId }),
-                ...(circleId && { circleId }),
-                ...(year && { year }),
-            },
-            include: {
-                user: true,
-                Circle: true,
-                CelebritiesOnBet: {
-                    include: {
-                        celebrity: true,
-                    },
-                },
-            },
-        });
-    }
-
-    async update(id: string, updateBetDto: UpdateBetDto) {
-        return this.prisma.bet.update({
-            where: { id },
-            data: updateBetDto,
-            include: {
-                user: true,
-                Circle: true,
-                CelebritiesOnBet: {
-                    include: {
-                        celebrity: true,
-                    },
-                },
-            },
-        });
-    }
-
-    async addCelebrityToBet(betId: string, dto: AddCelebrityToBetDto) {
-        return this.prisma.celebritiesOnBet.create({
-            data: {
-                betId,
-                celebrityId: dto.celebrityId,
-            },
-            include: {
-                bet: true,
-                celebrity: true,
-            },
-        });
-    }
-
-    async updateCelebrityPoints(betId: string, celebrityId: string, dto: UpdatePointsDto) {
-        return this.prisma.celebritiesOnBet.update({
-            where: {
-                betId_celebrityId: {
-                    betId,
-                    celebrityId,
-                },
-            },
-            data: {
-                points: dto.points,
-            },
-            include: {
-                bet: true,
-                celebrity: true,
-            },
-        });
-    }
-
-    async removeCelebrityFromBet(betId: string, celebrityId: string) {
-        return this.prisma.celebritiesOnBet.delete({
-            where: {
-                betId_celebrityId: {
-                    betId,
-                    celebrityId,
-                },
-            },
-        });
-    }
-
-    async remove(id: string) {
-        return this.prisma.bet.delete({
-            where: { id },
-        });
     }
 }

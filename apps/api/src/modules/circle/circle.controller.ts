@@ -29,13 +29,8 @@ export class CircleController {
     ) {}
 
     @Post()
-    create(@Body() createCircleDto: CreateCircleDto) {
-        return this.circleService.create(createCircleDto);
-    }
-
-    @Get()
-    findAll() {
-        return this.circleService.findAll();
+    create(@Body() createCircleDto: CreateCircleDto, @CurrentClerkId() clerkId?: string) {
+        return this.circleService.create(createCircleDto, clerkId);
     }
 
     // Name search for the global search palette (public + own circles).
@@ -46,8 +41,8 @@ export class CircleController {
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.circleService.findOne(id);
+    findOne(@Param('id') id: string, @CurrentClerkId() clerkId?: string) {
+        return this.circleService.findOne(id, clerkId);
     }
 
     @Get('code/:code')
@@ -55,18 +50,14 @@ export class CircleController {
         return this.circleService.findByCode(code);
     }
 
-    @Get('user/:userId')
-    findByUser(@Param('userId') userId: string) {
-        return this.circleService.findByUser(userId);
-    }
-
     @Get('user/:userId/summary')
     async findUserSummaries(
         @Param('userId') userId: string,
         @Query('year', new ParseIntPipe({ optional: true })) year: number | undefined,
+        @CurrentClerkId() clerkId?: string,
     ) {
         const y = year ?? (await this.seasons.getActiveYear());
-        return this.circleService.findUserSummaries(userId, y);
+        return this.circleService.findUserSummaries(userId, y, clerkId);
     }
 
     @Get(':id/bets')

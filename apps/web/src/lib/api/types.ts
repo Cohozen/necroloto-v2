@@ -184,7 +184,6 @@ export interface ApiCircle {
     createdAt: string;
     updatedAt: string;
     memberships?: ApiMembership[];
-    bets?: ApiBet[];
 }
 
 // --- Aggregate DTOs (custom endpoints added for the front) ---
@@ -286,7 +285,7 @@ export interface CreateCirclePayload {
 export interface CreateMembershipPayload {
     userId: string;
     circleId: string;
-    role?: MembershipRole;
+    code: string;
 }
 
 export interface UpdateUserPayload {

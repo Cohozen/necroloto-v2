@@ -1,5 +1,4 @@
-import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { MembershipRole } from '@/prisma/enums';
+import { IsString } from 'class-validator';
 
 export class CreateMembershipDto {
     @IsString()
@@ -8,7 +7,6 @@ export class CreateMembershipDto {
     @IsString()
     circleId: string;
 
-    @IsOptional()
-    @IsEnum(MembershipRole)
-    role?: MembershipRole;
+    @IsString()
+    code: string;
 }

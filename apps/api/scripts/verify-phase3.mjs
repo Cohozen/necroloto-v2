@@ -75,7 +75,10 @@ try {
     // 3) Round-trip: create a throwaway bet with celebrities (by name + id),
     //    replace its list, verify scoring of an already-dead celebrity, clean up.
     console.log('\n[3] Bet create/replace/score round-trip (throwaway)');
-    const someUser = await prisma.user.findFirst();
+    // bets.create / replaceCelebrities only act for a member of the circle, as themselves.
+    const someUser = await prisma.user.findFirst({
+        where: { Membership: { some: { circleId: circle.id } } },
+    });
     const deadCeleb = await prisma.celebrity.findFirst({
         where: { death: { not: null }, birth: { not: null } },
     });
@@ -91,12 +94,15 @@ try {
         where: { userId: someUser.id, circleId: circle.id, year: testYear },
     });
 
-    const created = await bets.create({
-        userId: someUser.id,
-        circleId: circle.id,
-        year: testYear,
-        celebrityIds: [deadCeleb.id, '  A Brand New Test Name  '],
-    });
+    const created = await bets.create(
+        {
+            userId: someUser.id,
+            circleId: circle.id,
+            year: testYear,
+            celebrityIds: [deadCeleb.id, '  A Brand New Test Name  '],
+        },
+        someUser.clerkId,
+    );
     ok(created.CelebritiesOnBet.length === 2, 'created bet has 2 celebrities');
     const deadLink = created.CelebritiesOnBet.find((c) => c.celebrityId === deadCeleb.id);
     const expectedPts = calculPointByCelebrity(deadCeleb.birth, deadCeleb.death);
@@ -106,7 +112,11 @@ try {
     );
 
     // Replace with a single (the dead) celebrity by name, case-insensitive.
-    const replaced = await bets.replaceCelebrities(created.id, [deadCeleb.name.toUpperCase()]);
+    const replaced = await bets.replaceCelebrities(
+        created.id,
+        [deadCeleb.name.toUpperCase()],
+        someUser.clerkId,
+    );
     ok(replaced.CelebritiesOnBet.length === 1, 'replace narrowed to 1 celebrity');
     ok(
         replaced.CelebritiesOnBet[0].celebrityId === deadCeleb.id,

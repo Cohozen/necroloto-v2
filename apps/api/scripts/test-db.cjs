@@ -63,6 +63,7 @@ async function prepareTestDatabase() {
 }
 
 const WEB_FIXTURE_CELEBRITIES = ['Alpha Fixture', 'Beta Fixture', 'Gamma Fixture'];
+const WEB_JOIN_CIRCLE = { name: 'Join Fixture Circle', code: 'JOIN42' };
 
 /**
  * Wipes the test database and seeds what the web e2e specs rely on: a season of
@@ -88,6 +89,35 @@ async function seedWebFixtures() {
                 [name],
             );
         }
+        // A private circle with a known code, owned by someone other than the e2e account.
+        const owner = await client.query(
+            `INSERT INTO "User" (id, "clerkId", username, "updatedAt")
+             VALUES (gen_random_uuid(), 'seed-circle-owner', 'circle-owner', now()) RETURNING id`,
+        );
+        const circle = await client.query(
+            `INSERT INTO "Circle" (id, name, visibility, code, "allowNewBet", "updatedAt")
+             VALUES (gen_random_uuid(), $1, 'PRIVATE', $2, true, now()) RETURNING id`,
+            [WEB_JOIN_CIRCLE.name, WEB_JOIN_CIRCLE.code],
+        );
+        await client.query(
+            `INSERT INTO "Membership" (id, "userId", "circleId", role)
+             VALUES (gen_random_uuid(), $1, $2, 'ADMIN')`,
+            [owner.rows[0].id, circle.rows[0].id],
+        );
+    } finally {
+        await client.end();
+    }
+}
+
+/**
+ * Removes every membership except the circle owner's, so a spec that joins the
+ * fixture circle leaves the e2e account circle-less for the specs that follow.
+ */
+async function resetWebMemberships() {
+    const client = new Client({ connectionString: TEST_DATABASE_URL });
+    await client.connect();
+    try {
+        await client.query(`DELETE FROM "Membership" WHERE role <> 'ADMIN'`);
     } finally {
         await client.end();
     }
@@ -97,7 +127,9 @@ module.exports = {
     TEST_DATABASE_URL,
     assertTestDatabase,
     prepareTestDatabase,
+    resetWebMemberships,
     seedWebFixtures,
+    WEB_JOIN_CIRCLE,
     testDatabaseEnv,
 };
 

@@ -3,8 +3,6 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { type MembershipCreatedEvent, NotificationEvents } from '../notifications/events';
 import { CreateMembershipDto } from './dto/create-membership.dto';
-import { SearchMembershipDto } from './dto/search-membership.dto';
-import { UpdateMembershipDto } from './dto/update-membership.dto';
 
 @Injectable()
 export class MembershipService {
@@ -13,9 +11,27 @@ export class MembershipService {
         private events: EventEmitter2,
     ) {}
 
-    async create(createMembershipDto: CreateMembershipDto) {
+    async create(createMembershipDto: CreateMembershipDto, viewerClerkId: string | undefined) {
+        const { userId, circleId, code } = createMembershipDto;
+        const viewer = viewerClerkId
+            ? await this.prisma.user.findUnique({
+                  where: { clerkId: viewerClerkId },
+                  select: { id: true },
+              })
+            : null;
+        if (!viewer || viewer.id !== userId) {
+            throw new ForbiddenException('You can only join a circle yourself');
+        }
+        const circle = await this.prisma.circle.findUnique({
+            where: { id: circleId },
+            select: { code: true },
+        });
+        if (!circle?.code || circle.code !== code) {
+            throw new ForbiddenException('Wrong circle code');
+        }
+
         const membership = await this.prisma.membership.create({
-            data: createMembershipDto,
+            data: { userId, circleId, role: 'MEMBER' },
             include: {
                 user: true,
                 circle: true,
@@ -26,72 +42,6 @@ export class MembershipService {
             userId: membership.userId,
         } satisfies MembershipCreatedEvent);
         return membership;
-    }
-
-    async findAll() {
-        return this.prisma.membership.findMany({
-            include: {
-                user: true,
-                circle: true,
-            },
-        });
-    }
-
-    async findOne(id: string) {
-        return this.prisma.membership.findUnique({
-            where: { id },
-            include: {
-                user: true,
-                circle: true,
-            },
-        });
-    }
-
-    async findByUser(userId: string) {
-        return this.prisma.membership.findMany({
-            where: { userId },
-            include: {
-                user: true,
-                circle: true,
-            },
-        });
-    }
-
-    async findByCircle(circleId: string) {
-        return this.prisma.membership.findMany({
-            where: { circleId },
-            include: {
-                user: true,
-                circle: true,
-            },
-        });
-    }
-
-    async search(searchMembershipDto: SearchMembershipDto) {
-        const { userId, circleId, role } = searchMembershipDto;
-
-        return this.prisma.membership.findMany({
-            where: {
-                ...(userId && { userId }),
-                ...(circleId && { circleId }),
-                ...(role && { role }),
-            },
-            include: {
-                user: true,
-                circle: true,
-            },
-        });
-    }
-
-    async update(id: string, updateMembershipDto: UpdateMembershipDto) {
-        return this.prisma.membership.update({
-            where: { id },
-            data: updateMembershipDto,
-            include: {
-                user: true,
-                circle: true,
-            },
-        });
     }
 
     async remove(id: string) {
