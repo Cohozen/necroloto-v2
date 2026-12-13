@@ -120,7 +120,7 @@ apps/api/scripts/clone-prod-to-local.sh
 
 Référence des variables : [apps/api/.env.example](apps/api/.env.example). La procédure complète
 de dev local (env local vs prod, clone des données de prod, mise en garde sur les fichiers
-Storage) est détaillée dans la section « Local dev environment » de [CLAUDE.md](CLAUDE.md).
+Storage) est détaillée dans la section « Local dev environment » d'[AGENTS.md](AGENTS.md).
 
 ## Commandes (racine)
 
@@ -200,7 +200,7 @@ Toutes ces automatisations **émettent des events** (`celebrity.died`, jalons de
 `NotificationsService` (`@OnEvent`, fire-and-forget try/catch) pour peupler les notifications
 in-app. Sens unique : les modules domaine n'importent que `notifications/events.ts` (constantes
 + types), donc aucun cycle. Détail complet des events et destinataires dans
-[CLAUDE.md](CLAUDE.md) (section « Notifications »).
+le skill [`necroloto-api`](.claude/skills/necroloto-api/SKILL.md) (section « Notifications »).
 
 ## Déploiement
 

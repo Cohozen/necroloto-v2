@@ -1,0 +1,159 @@
+---
+name: necroloto-api
+description: Domain rules of the Necroloto NestJS API — celebrity proposals (PENDING/APPROVED/REJECTED, merge), Wikidata enrich and facets, seasons and the active year, phase-based bet locks, no already-deceased picks, server-side bet secrecy, async jobs (SyncJob, semaphore, Wikidata rate-limiting), notifications (event-emitter) and Web Push. Open it before touching apps/api/src/modules/{celebrities,bets,seasons,circle,jobs,automation,notifications,push,wikidata}, the Prisma schema or a migration.
+---
+
+# Necroloto — API domain rules
+
+Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mechanics.
+
+## Celebrity proposals (user-submitted, admin-validated)
+
+- `Celebrity.status` (`CelebrityStatus` PENDING/APPROVED/REJECTED, **default APPROVED** so
+  legacy/admin-created rows are inert) + `proposedBy` (a soft `User.id`, **no FK**) + `proposedAt`.
+- A player adds a missing celebrity from the bet draft via `CelebritiesService.propose`
+  (`POST /celebrities/propose`): created PENDING, immediately usable in their bet.
+- **Dedup**: a Wikidata pick reuses any existing row for that `wikidataId @unique` (refused if that
+  entity is already REJECTED; a P2002 race re-fetches the existing row, like `UsersService.create`);
+  a manual entry reuses an exact case-insensitive name match. With a `wikidataId` the row is
+  **enriched inline** (`enrich` → dates/photo/role + facets + `recalculatePoints`).
+- **Visibility, not scoring**: `recalculatePoints` ignores status, so a PENDING that dies still
+  scores for its proposer. `findAll`/`search` filter `OR[{APPROVED},{PENDING, proposedBy: viewer}]`,
+  `findOne` 404s a foreign PENDING (admins pass via `@IsAdminClaim()`), `deathFeed` is
+  `APPROVED`-only.
+- `proposedBy`/`proposedAt` ride **only** the admin payload (`findPage`: `pending` filter +
+  `proposedAt desc` order, plus a `wikidata` axis `linked`/`unlinked` on `wikidataId` null) — never
+  the public catalogue.
+- Admins validate via `:id/approve` (optional Wikidata enrich) / `:id/reject` (kept REJECTED +
+  pulled from every bet, so no bet keeps an unvalidated pick).
+- **Merge** (`POST /:sourceId/merge/:targetId`, admin) folds a duplicate into a target: it drops
+  source `CelebritiesOnBet` rows that would collide with the target on the `(betId, celebrityId)`
+  PK **before** redirecting the rest, then `recalculatePoints(target)`.
+
+## Wikidata enrich and facets
+
+- `enrich` fills birth/death/photo/`role` and three **filter facets**: `nationality` (P27 → FR
+  label), `gender` (P21 → `Homme`/`Femme`/`Autre`, via `deriveGender`) and `category` (coarse bucket
+  mapped from the P106 occupation Q-id by the curated `modules/celebrities/occupation-categories.ts`;
+  the free-text `role` keeps the exact first-occupation label). `WikidataService.resolveLabels` is
+  batched (one call for role + nationality labels).
+- Wikidata values win, missing values don't overwrite; `enrich` is idempotent and followed by
+  `recalculatePoints`. Existing rows are backfilled by re-running the bulk-enrich job.
+- `enrich(id, opts)`: `forcePhoto` (re-download even when a photo exists) and `photoOnly` (resync
+  **only** the photo — skip dates/role/facets + rescore); both default off. By default the Commons
+  photo is downloaded **only when the row has none**. The photo is re-hosted in Supabase Storage
+  (falls back to the Commons URL if Storage is off or the download fails).
+- `DELETE /celebrities/:id/wikidata` unlinks (`wikidataId` null, data kept). `wikidataId` is set
+  only through `POST /celebrities/:id/enrich`, never by the create/update DTOs.
+- Filtering is **server-side and orthogonal**: a shared `buildFacetWhere` (category/nationality/
+  gender exact match + age range → `birth` date bounds) feeds both `findCataloguePage` (draft) and
+  `findPage` (admin). `GET /celebrities/facets` returns the distinct categories (bucket order) +
+  nationalities. Admin **status** and the **wikidata** axis are independent params.
+- `GET /celebrities/catalogue` (bet draft): living only (`death: null`), alphabetical, name search,
+  facets, `take`/`skip`; same visibility as `findAll`.
+
+## Seasons and the active year
+
+- `Season`: `year @unique` + `openDate`/`betStartDate`/`betEndDate`/`closeDate`, admin-only.
+  **Betting precedes the season**: the betting window is normally the month *before* `openDate`
+  (season 2027: bets Dec 2026, season Jan→Dec 2027).
+- `SeasonsService.getActiveYear()`: (1) the season whose betting window is open now, else (2) the
+  season whose `[openDate, closeDate]` contains now, else (3) most recent, else
+  `new Date().getUTCFullYear()`. The whole app (ranking, deaths feed, circle summary, web
+  `useSeasonYear`) switches to N+1 as soon as N+1's betting opens.
+- `assertValid` checks the **two windows independently** (`betStart ≤ betEnd`, `open ≤ close`, no
+  cross-window ordering) and forbids overlap of `[openDate, closeDate]` only; duplicate year → 409
+  (P2002 mapping).
+- DTO dates are coerced by `@Type(() => Date)`; the service still wraps them in `new Date()`, and
+  `update` merges only the dates actually sent (the DTO carries untouched fields as `undefined`,
+  which would otherwise blank the window).
+
+## Bet locks and picks
+
+- `BetsService.create` / `replaceCelebrities` gate on the **season phase**
+  (`SeasonsService.getSeasonPhase`: `none` / `before` / `betting` / `season-open` / `closed`) via
+  `assertCanBet(year, mode, flag)`: during `betting` create/edit are **always** allowed; during
+  `season-open` they need the circle flag (`allowNewBet` to join late, `allowEdit` to finish an
+  existing bet — the "rallonge"); `before`/`closed` → 403; `none` (no season) → the flag is the only
+  gate. The front mirrors this from `CircleSummary.seasonPhase` (+ `allowEdit`/`allowNewBet`).
+- `assertNoDeceased(ids, year)` runs after `resolveCelebrityIds`, before any write: a celebrity dead
+  **before** the season can't be picked (trusts the stored `Celebrity.death`, no Wikidata call). A
+  death in the **bet's own year is allowed** (the winning pick); only `deathYear(death) !== bet.year`
+  → **400** naming the offending celebrities.
+- A duplicate bet (`@@unique([userId, circleId, year])` P2002) → **409**.
+- A bet is unique per `(userId, circleId, year)`. `MAX_BET_CELEBRITIES` (50) is client-side only:
+  the API enforces no cap yet.
+
+## Bet secrecy (server-side)
+
+Other members' picks stay **secret** until the season is revealed (`SeasonsService.isRevealed` →
+`now ≥ openDate`) **and** the circle has `betsVisible`; the viewer always sees their own. Enforced
+in `celebrities.findOne` (fiche bettors), `bets.rankByYearAndCircle` (leader roster blanked, ranks/
+points kept) and `GET /circle/:id/bets`. The viewer comes from the JWT via `@CurrentClerkId()`
+(`modules/auth/current-user.decorator.ts`) → `User` by `clerkId` (`@unique`, so `findUnique`).
+
+## Users
+
+`POST /users` (`UsersService.create`) is **idempotent**: it returns the existing row for a known
+`clerkId`, or **relinks the `clerkId` onto the row matching the email** (both `@unique`), so a
+verified email under a new `clerkId` (prod row cloned locally, Clerk instance migration) reconciles
+instead of hitting unique(email). Emits `user.welcomed` on a genuine new row only.
+
+## Async jobs (`modules/jobs`)
+
+- Long/networked admin work runs **in-process** (no Redis), tracked in `SyncJob` (status +
+  progress counters + JSON `payload`/`result`). `JobsService.enqueueBulkEnrich` creates the row and
+  fire-and-forgets the worker (`void this.runBulkEnrich(...)`): `POST /jobs/bulk-enrich` returns
+  `202`, the front polls `GET /jobs/:id`.
+- A **single global `Semaphore(2)`** caps concurrent Wikidata `enrich` calls **across all jobs**.
+  Per-item failures are isolated into `result.errors`.
+- **Wikidata rate-limiting**: each `enrich` fans out into several calls; `WikidataService.fetchJson`
+  retries 429/503 with backoff (honours `Retry-After`). The low semaphore + the photo skip keep bulk
+  backfills under the limit — don't raise the semaphore or force photos in bulk.
+- A job left `RUNNING`/`PENDING` at a restart (Railway redeploy) is **reconciled to `FAILED`** on
+  boot (`onApplicationBootstrap`) — no resume.
+- Death detection (`DeathDetectionService`, daily `@Cron` at 4h + `POST /automation/detect-deaths`)
+  is wrapped in `JobsService.recordDeathScan` (`DEATH_SCAN` job). Both job types surface on
+  `GET /jobs` (`/admin/automation`). The bulk-enrich endpoint lives on `JobsController` to keep
+  module deps one-directional (`JobsModule` → `CelebritiesModule`).
+
+## Notifications (`modules/notifications`)
+
+- Per-user `Notification` rows, populated **asynchronously** via `@nestjs/event-emitter`: domain
+  modules **emit** after commit, `NotificationsService` consumes with `@OnEvent` (each handler
+  wrapped in try/catch + `Logger`). Domain modules import only `notifications/events.ts`
+  (event-name constants + payload types, no DI), so there is no cycle. `NotificationsModule` imports
+  `BetsModule` (winner on season close).
+- Events: `celebrity.died` (`DeathDetectionService` + admin manual death), `membership.created`,
+  season milestones (`SeasonSchedulerService`, daily `@Cron` 5h, monotone `Season.notifiedMilestone`
+  cursor — bets open / open / closed, fired once), `season.closed` also announces the winner
+  (`SEASON_WINNER`), `bets.closingSoon` (~3 days before `betEndDate`, once via
+  `Season.betsClosingNotifiedAt`, to members without a bet that year), proposal lifecycle
+  (`proposal.pending` → admins, `proposal.approved`/`rejected` → proposer) and `user.welcomed`.
+- **Recipients of season-wide events = circle members** (users with ≥1 `Membership`). Admin-targeted
+  notifications resolve recipients from `ADMIN_CLERK_IDS` (CSV of Clerk ids; empty = no-op).
+- API: `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read` (mark
+  all), `DELETE /notifications/:id`, `DELETE /notifications`.
+- A ranking-change event was deliberately dropped (rank is computed on the fly; a snapshot was
+  judged too costly for the value).
+
+## Web Push (`modules/push`)
+
+- `NotificationsService.create`/`createMany` (the single convergence point for every notification
+  type) fire-and-forget `PushService.sendToUsers(userIds, payload)` after the DB write: a new
+  notification type needs **no push wiring**.
+- `PushService` (lib `web-push`, VAPID) is a **no-op without `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`**
+  (boot warns). Subscriptions live in `PushSubscription` (`endpoint @unique`, `p256dh`/`auth`,
+  owned by `userId`); endpoints answering **404/410 are pruned** on send.
+- API (`ClerkAuthGuard` + `@CurrentClerkId()`): `POST /push/subscribe` (upsert by endpoint),
+  `DELETE /push/subscribe` (body `{ endpoint }`), `GET /push/vapid-public-key`, `POST /push/test`
+  (global admin) → `{ enabled, subscriptions }`.
+- `toPushPayload` derives a deep-link `url` from the notification `data` (`celebrityId` → fiche,
+  `circleId` → circle, else `/notifications`).
+
+## Migrations
+
+Additive by default (nullable columns, new tables) so a prod deploy is safe: Railway runs
+`prisma migrate deploy` in pre-deploy, before the new code starts. A unique constraint on existing
+data needs a dedupe script run first (precedent: `scripts/dedupe-clerk-ids.mjs --apply` before
+`add_user_clerkid_unique`).
