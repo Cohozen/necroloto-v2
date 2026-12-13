@@ -1,6 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
-import { ClerkClaims, claimsHaveAdmin, getClerkId } from '../clerk-claims';
+import type { ClerkClaims } from '../auth.types';
+import { claimsHaveAdmin, getClerkId } from '../clerk-claims';
 
 /**
  * Allows only global admins (manage the celebrity catalog, etc.).

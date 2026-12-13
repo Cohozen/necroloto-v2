@@ -6,7 +6,8 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { ClerkClaims, claimsHaveAdmin, getClerkId } from '../clerk-claims';
+import type { ClerkClaims } from '../auth.types';
+import { claimsHaveAdmin, getClerkId } from '../clerk-claims';
 
 /**
  * Allows the request only if the current user may delete the membership

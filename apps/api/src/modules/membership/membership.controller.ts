@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Param, Post, UseGuards } from '@nestjs/common';
-import { CurrentClerkId } from '../auth/current-user.decorator';
-import { ClerkAuthGuard } from '../auth/guards/clerk.auth.guard';
+import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { MembershipOwnerGuard } from '../auth/guards/membership-owner.guard';
 import { CreateMembershipDto } from './dto/create-membership.dto';
 import { MembershipService } from './membership.service';

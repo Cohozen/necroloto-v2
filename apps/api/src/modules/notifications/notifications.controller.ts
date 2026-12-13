@@ -1,6 +1,6 @@
 import { Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
-import { CurrentClerkId } from '../auth/current-user.decorator';
-import { ClerkAuthGuard } from '../auth/guards/clerk.auth.guard';
+import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { NotificationsService } from './notifications.service';
 
 @UseGuards(ClerkAuthGuard)

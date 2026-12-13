@@ -1,17 +1,9 @@
+import type { ClerkClaims } from './auth.types';
+
 /**
  * Helpers to read identity/role information off a request that has already
  * passed `ClerkAuthGuard` (which sets `request.user` to the verified JWT claims).
  */
-
-export interface ClerkClaims {
-    sub?: string; // Clerk user id
-    // Roles may surface under different claim names depending on how the Clerk
-    // session token template is customized. We look them all up.
-    metadata?: { roles?: unknown };
-    publicMetadata?: { roles?: unknown };
-    public_metadata?: { roles?: unknown };
-    [key: string]: unknown;
-}
 
 export function getClerkId(request: { user?: ClerkClaims }): string | undefined {
     return request.user?.sub;

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { CurrentClerkId } from '../auth/current-user.decorator';
-import { ClerkAuthGuard } from '../auth/guards/clerk.auth.guard';
+import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';

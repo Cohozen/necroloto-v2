@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
-import { ClerkAuthGuard } from '../src/modules/auth/guards/clerk.auth.guard';
+import { ClerkAuthGuard } from '../src/modules/auth/guards/clerk-auth.guard';
 import { WikidataService } from '../src/modules/wikidata/wikidata.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { FakeClerkAuthGuard } from './fake-clerk-auth.guard';

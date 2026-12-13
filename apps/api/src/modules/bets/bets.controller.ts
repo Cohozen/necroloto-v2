@@ -10,8 +10,8 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
-import { CurrentClerkId } from '../auth/current-user.decorator';
-import { ClerkAuthGuard } from '../auth/guards/clerk.auth.guard';
+import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import type { SortByRank } from './bets.service';
 import { BetsService } from './bets.service';

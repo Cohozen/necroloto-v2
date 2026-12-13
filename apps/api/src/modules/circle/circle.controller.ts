@@ -10,9 +10,9 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
-import { CurrentClerkId } from '../auth/current-user.decorator';
+import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
 import { CircleAdminGuard } from '../auth/guards/circle-admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk.auth.guard';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import { CircleService } from './circle.service';
 import { AddMemberDto } from './dto/add-member.dto';

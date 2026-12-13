@@ -17,9 +17,10 @@ import {
     UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { CurrentClerkId, IsAdminClaim } from '../auth/current-user.decorator';
+import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
+import { IsAdminClaim } from '../auth/decorators/is-admin-claim.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk.auth.guard';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import { StorageService } from '../storage/storage.service';
 import { CelebritiesService } from './celebrities.service';

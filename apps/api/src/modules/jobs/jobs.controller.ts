@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { SyncJobType } from '@/prisma/client';
 import { AdminGuard } from '../auth/guards/admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk.auth.guard';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { BulkCelebritiesDto } from '../celebrities/dto/bulk-celebrities.dto';
 import { JobsService } from './jobs.service';
 
