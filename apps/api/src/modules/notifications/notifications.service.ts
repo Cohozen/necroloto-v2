@@ -43,8 +43,7 @@ export class NotificationsService {
     // --- Read/write API (controller) -----------------------------------------
 
     /** The current user's latest notifications, newest first. */
-    async listForUser(clerkId: string | undefined) {
-        const userId = await this.resolveUserId(clerkId);
+    async listForUser(userId: string | null) {
         if (!userId) return [];
         return this.prisma.notification.findMany({
             where: { userId },
@@ -54,8 +53,7 @@ export class NotificationsService {
     }
 
     /** Number of unread notifications — drives the bell badge. */
-    async unreadCount(clerkId: string | undefined): Promise<{ count: number }> {
-        const userId = await this.resolveUserId(clerkId);
+    async unreadCount(userId: string | null): Promise<{ count: number }> {
         if (!userId) return { count: 0 };
         const count = await this.prisma.notification.count({
             where: { userId, readAt: null },
@@ -64,8 +62,7 @@ export class NotificationsService {
     }
 
     /** Marks every unread notification of the user as read. */
-    async markAllRead(clerkId: string | undefined): Promise<void> {
-        const userId = await this.resolveUserId(clerkId);
+    async markAllRead(userId: string | null): Promise<void> {
         if (!userId) return;
         await this.prisma.notification.updateMany({
             where: { userId, readAt: null },
@@ -74,8 +71,7 @@ export class NotificationsService {
     }
 
     /** Deletes one notification, enforcing ownership. */
-    async remove(clerkId: string | undefined, id: string): Promise<void> {
-        const userId = await this.resolveUserId(clerkId);
+    async remove(userId: string | null, id: string): Promise<void> {
         const notification = await this.prisma.notification.findUnique({
             where: { id },
             select: { userId: true },
@@ -88,8 +84,7 @@ export class NotificationsService {
     }
 
     /** Clears all of the user's notifications. */
-    async clear(clerkId: string | undefined): Promise<void> {
-        const userId = await this.resolveUserId(clerkId);
+    async clear(userId: string | null): Promise<void> {
         if (!userId) return;
         await this.prisma.notification.deleteMany({ where: { userId } });
     }
@@ -380,12 +375,5 @@ export class NotificationsService {
         if (data.celebrityId) url = `/celebrities/${data.celebrityId}`;
         else if (data.circleId) url = `/circles/${data.circleId}`;
         return { title: n.title, body: n.body, url, data: n.data as Record<string, unknown> };
-    }
-
-    private resolveUserId(clerkId: string | undefined): Promise<string | null> {
-        if (!clerkId) return Promise.resolve(null);
-        return this.prisma.user
-            .findUnique({ where: { clerkId }, select: { id: true } })
-            .then((u) => u?.id ?? null);
     }
 }

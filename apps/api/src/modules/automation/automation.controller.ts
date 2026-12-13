@@ -1,9 +1,7 @@
 import { Controller, Post, UseGuards } from '@nestjs/common';
 import { AdminGuard } from '../auth/guards/admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { DeathDetectionService } from './death-detection.service';
 
-@UseGuards(ClerkAuthGuard)
 @Controller('automation')
 export class AutomationController {
     constructor(private readonly deathDetection: DeathDetectionService) {}

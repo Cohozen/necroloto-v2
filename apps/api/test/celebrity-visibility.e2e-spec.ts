@@ -64,4 +64,12 @@ describe('PENDING celebrity visibility on GET /celebrities/:id', () => {
 
         expect(response.body.id).toBe(pending.id);
     });
+
+    it('hides a proposal without proposer from an account that is not provisioned yet', async () => {
+        const orphan = await createCelebrity(prisma, 'Orphan Proposal', { status: 'PENDING' });
+
+        const response = await getCelebrityAs('clerk_not_provisioned', orphan.id).expect(200);
+
+        expect(response.text).toBe('');
+    });
 });

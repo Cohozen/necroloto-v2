@@ -101,7 +101,7 @@ try {
             year: testYear,
             celebrityIds: [deadCeleb.id, '  A Brand New Test Name  '],
         },
-        someUser.clerkId,
+        someUser.id,
     );
     ok(created.CelebritiesOnBet.length === 2, 'created bet has 2 celebrities');
     const deadLink = created.CelebritiesOnBet.find((c) => c.celebrityId === deadCeleb.id);
@@ -115,7 +115,7 @@ try {
     const replaced = await bets.replaceCelebrities(
         created.id,
         [deadCeleb.name.toUpperCase()],
-        someUser.clerkId,
+        someUser.id,
     );
     ok(replaced.CelebritiesOnBet.length === 1, 'replace narrowed to 1 celebrity');
     ok(

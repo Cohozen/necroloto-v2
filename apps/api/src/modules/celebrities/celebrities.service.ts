@@ -58,16 +58,6 @@ export class CelebritiesService {
         return celebrity;
     }
 
-    /** Maps a Clerk id to its DB `User.id`, or undefined. */
-    private async resolveViewerId(clerkId?: string): Promise<string | undefined> {
-        if (!clerkId) return undefined;
-        const user = await this.prisma.user.findUnique({
-            where: { clerkId },
-            select: { id: true },
-        });
-        return user?.id;
-    }
-
     /**
      * A player proposes a missing celebrity from the bet draft. The entry is
      * created PENDING and stays visible only to its proposer until an admin
@@ -76,9 +66,7 @@ export class CelebritiesService {
      * manual entry reuses an existing row with the same name (case-insensitive).
      * When a `wikidataId` is given the row is enriched inline (dates/photo/role).
      */
-    async propose(dto: ProposeCelebrityDto, viewerClerkId?: string) {
-        const viewerId = await this.resolveViewerId(viewerClerkId);
-
+    async propose(dto: ProposeCelebrityDto, viewerId: string | null) {
         if (dto.wikidataId) {
             const existing = await this.prisma.celebrity.findUnique({
                 where: { wikidataId: dto.wikidataId },
@@ -201,8 +189,7 @@ export class CelebritiesService {
      * a viewer additionally sees their own still-pending proposals (so they can
      * keep them in their bet). Rejected entries never surface here.
      */
-    async findAll(viewerClerkId?: string) {
-        const viewerId = await this.resolveViewerId(viewerClerkId);
+    async findAll(viewerId: string | null) {
         return this.prisma.celebrity.findMany({
             where: {
                 OR: [
@@ -261,9 +248,8 @@ export class CelebritiesService {
      * canonical bucket order; nationalities alphabetically.
      */
     async findFacets(
-        viewerClerkId?: string,
+        viewerId: string | null,
     ): Promise<{ categories: string[]; nationalities: string[] }> {
-        const viewerId = await this.resolveViewerId(viewerClerkId);
         const visible: Prisma.CelebrityWhereInput = {
             OR: [
                 { status: 'APPROVED' },
@@ -293,10 +279,9 @@ export class CelebritiesService {
 
     async findCataloguePage(
         params: { search?: string; take: number; skip: number } & FacetFilters,
-        viewerClerkId?: string,
+        viewerId: string | null,
     ): Promise<{ items: Awaited<ReturnType<CelebritiesService['findAll']>>; total: number }> {
         const { search, take, skip } = params;
-        const viewerId = await this.resolveViewerId(viewerClerkId);
         const where: Prisma.CelebrityWhereInput = {
             death: null,
             OR: [
@@ -402,12 +387,12 @@ export class CelebritiesService {
 
     /**
      * Celebrity detail with the list of bets that placed it. The bettors are
-     * filtered server-side to what `viewerClerkId` may see: their own bets
+     * filtered server-side to what the viewer (`viewerId`) may see: their own bets
      * always, plus others' bets only once the season is revealed (now ≥
      * openDate) AND the circle has `betsVisible`, AND the viewer is a member of
      * that circle. Before reveal the picks stay secret.
      */
-    async findOne(id: string, viewerClerkId?: string, isAdmin = false) {
+    async findOne(id: string, viewerId: string | null, isAdmin = false) {
         const celebrity = await this.prisma.celebrity.findUnique({
             where: { id },
             include: {
@@ -423,11 +408,11 @@ export class CelebritiesService {
         });
         if (!celebrity) return celebrity;
 
-        const viewerId = await this.resolveViewerId(viewerClerkId);
-
         // A pending proposal is private: only its proposer (or an admin) may open
         // the fiche. Others get a 404-like null.
-        if (celebrity.status === 'PENDING' && !isAdmin && celebrity.proposedBy !== viewerId) {
+        // An unprovisioned viewer (null) never matches, even a proposal without proposer.
+        const isProposer = !!viewerId && celebrity.proposedBy === viewerId;
+        if (celebrity.status === 'PENDING' && !isAdmin && !isProposer) {
             return null;
         }
         const myCircleIds = new Set(
@@ -660,9 +645,8 @@ export class CelebritiesService {
         }
     }
 
-    async search(searchCelebrityDto: SearchCelebrityDto, viewerClerkId?: string) {
+    async search(searchCelebrityDto: SearchCelebrityDto, viewerId: string | null) {
         const { name, isAlive, birthYear } = searchCelebrityDto;
-        const viewerId = await this.resolveViewerId(viewerClerkId);
 
         return this.prisma.celebrity.findMany({
             where: {

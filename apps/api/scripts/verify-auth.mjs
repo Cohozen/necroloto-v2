@@ -12,12 +12,30 @@ const { AdminGuard } = require('../dist/src/modules/auth/guards/admin.guard.js')
 const {
     MembershipOwnerGuard,
 } = require('../dist/src/modules/auth/guards/membership-owner.guard.js');
+const { claimsHaveAdmin } = require('../dist/src/modules/auth/clerk-claims.js');
 
-const ctx = (req) => ({ switchToHttp: () => ({ getRequest: () => req }) });
 const app = await NestFactory.createApplicationContext(AppModule, {
     logger: false,
 });
 const prisma = app.get(PrismaService);
+
+// The role guards read `request.viewer`, which the global ClerkAuthGuard sets in
+// the app: rebuild it here from the claims the same way.
+const userIdByClerkId = new Map(
+    (await prisma.user.findMany({ select: { id: true, clerkId: true } })).map((u) => [
+        u.clerkId,
+        u.id,
+    ]),
+);
+const ctx = (req) => {
+    const viewer = {
+        clerkId: req.user.sub,
+        userId: userIdByClerkId.get(req.user.sub) ?? null,
+        hasAdminClaim: claimsHaveAdmin(req.user),
+    };
+    const request = { params: {}, ...req, viewer };
+    return { switchToHttp: () => ({ getRequest: () => request }) };
+};
 
 let failures = 0;
 const expect = async (label, fn, shouldPass) => {

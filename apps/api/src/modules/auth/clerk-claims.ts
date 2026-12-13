@@ -5,10 +5,6 @@ import type { ClerkClaims } from './auth.types';
  * passed `ClerkAuthGuard` (which sets `request.user` to the verified JWT claims).
  */
 
-export function getClerkId(request: { user?: ClerkClaims }): string | undefined {
-    return request.user?.sub;
-}
-
 /** Extracts a string[] of roles from whichever metadata claim is present. */
 export function getRolesFromClaims(claims: ClerkClaims | undefined): string[] {
     const raw =

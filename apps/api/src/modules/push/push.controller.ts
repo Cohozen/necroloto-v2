@@ -1,11 +1,10 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Post, UseGuards } from '@nestjs/common';
-import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
+import type { Viewer } from '../auth/auth.types';
+import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { SubscribeDto, UnsubscribeDto } from './dto/subscribe.dto';
 import { PushService } from './push.service';
 
-@UseGuards(ClerkAuthGuard)
 @Controller('push')
 export class PushController {
     constructor(private readonly push: PushService) {}
@@ -20,22 +19,22 @@ export class PushController {
     @HttpCode(204)
     subscribe(
         @Body() dto: SubscribeDto,
+        @CurrentViewer() viewer: Viewer,
         @Headers('user-agent') userAgent?: string,
-        @CurrentClerkId() clerkId?: string,
     ) {
-        return this.push.subscribe(clerkId, dto, userAgent);
+        return this.push.subscribe(viewer.userId, dto, userAgent);
     }
 
     @Delete('subscribe')
     @HttpCode(204)
-    unsubscribe(@Body() dto: UnsubscribeDto, @CurrentClerkId() clerkId?: string) {
-        return this.push.unsubscribe(clerkId, dto.endpoint);
+    unsubscribe(@Body() dto: UnsubscribeDto, @CurrentViewer() viewer: Viewer) {
+        return this.push.unsubscribe(viewer.userId, dto.endpoint);
     }
 
     /** Sends a test push to the caller's own devices (global admins only). */
     @Post('test')
     @UseGuards(AdminGuard)
-    sendTest(@CurrentClerkId() clerkId?: string) {
-        return this.push.sendTest(clerkId);
+    sendTest(@CurrentViewer() viewer: Viewer) {
+        return this.push.sendTest(viewer.userId);
     }
 }

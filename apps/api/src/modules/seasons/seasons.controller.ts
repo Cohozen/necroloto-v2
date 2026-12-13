@@ -1,11 +1,9 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { AdminGuard } from '../auth/guards/admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { CreateSeasonDto } from './dto/create-season.dto';
 import { UpdateSeasonDto } from './dto/update-season.dto';
 import { SeasonsService } from './seasons.service';
 
-@UseGuards(ClerkAuthGuard)
 @Controller('seasons')
 export class SeasonsController {
     constructor(private readonly seasonsService: SeasonsService) {}

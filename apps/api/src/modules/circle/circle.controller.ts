@@ -10,9 +10,10 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
-import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
+import type { Viewer } from '../auth/auth.types';
+import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
+import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
 import { CircleAdminGuard } from '../auth/guards/circle-admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import { CircleService } from './circle.service';
 import { AddMemberDto } from './dto/add-member.dto';
@@ -20,7 +21,6 @@ import { CreateCircleDto } from './dto/create-circle.dto';
 import { UpdateCircleDto } from './dto/update-circle.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 
-@UseGuards(ClerkAuthGuard)
 @Controller('circle')
 export class CircleController {
     constructor(
@@ -29,20 +29,20 @@ export class CircleController {
     ) {}
 
     @Post()
-    create(@Body() createCircleDto: CreateCircleDto, @CurrentClerkId() clerkId?: string) {
-        return this.circleService.create(createCircleDto, clerkId);
+    create(@Body() createCircleDto: CreateCircleDto, @CurrentUserId() viewerId: string) {
+        return this.circleService.create(createCircleDto, viewerId);
     }
 
     // Name search for the global search palette (public + own circles).
     // Declared before ':id' so "search" isn't captured as a circle id.
     @Get('search')
-    search(@Query('q') q: string, @CurrentClerkId() clerkId?: string) {
-        return this.circleService.search(q ?? '', clerkId);
+    search(@Query('q') q: string, @CurrentViewer() viewer: Viewer) {
+        return this.circleService.search(q ?? '', viewer.userId);
     }
 
     @Get(':id')
-    findOne(@Param('id') id: string, @CurrentClerkId() clerkId?: string) {
-        return this.circleService.findOne(id, clerkId);
+    findOne(@Param('id') id: string, @CurrentViewer() viewer: Viewer) {
+        return this.circleService.findOne(id, viewer.userId);
     }
 
     @Get('code/:code')
@@ -54,20 +54,20 @@ export class CircleController {
     async findUserSummaries(
         @Param('userId') userId: string,
         @Query('year', new ParseIntPipe({ optional: true })) year: number | undefined,
-        @CurrentClerkId() clerkId?: string,
+        @CurrentUserId() viewerId: string,
     ) {
         const y = year ?? (await this.seasons.getActiveYear());
-        return this.circleService.findUserSummaries(userId, y, clerkId);
+        return this.circleService.findUserSummaries(userId, y, viewerId);
     }
 
     @Get(':id/bets')
     async listBets(
         @Param('id') id: string,
         @Query('year', new ParseIntPipe({ optional: true })) year: number | undefined,
-        @CurrentClerkId() clerkId?: string,
+        @CurrentViewer() viewer: Viewer,
     ) {
         const y = year ?? (await this.seasons.getActiveYear());
-        return this.circleService.listBets(id, y, clerkId);
+        return this.circleService.listBets(id, y, viewer.userId);
     }
 
     @Patch(':id')

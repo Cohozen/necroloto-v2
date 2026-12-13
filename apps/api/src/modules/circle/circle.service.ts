@@ -76,21 +76,10 @@ export class CircleService {
         private events: EventEmitter2,
     ) {}
 
-    /** DB id of the authenticated caller, or undefined for an unknown Clerk id. */
-    private async findViewerId(viewerClerkId: string | undefined): Promise<string | undefined> {
-        if (!viewerClerkId) return undefined;
-        const viewer = await this.prisma.user.findUnique({
-            where: { clerkId: viewerClerkId },
-            select: { id: true },
-        });
-        return viewer?.id;
-    }
-
-    async create(createCircleDto: CreateCircleDto, viewerClerkId: string | undefined) {
+    async create(createCircleDto: CreateCircleDto, viewerId: string) {
         const { creatorUserId, code, ...rest } = createCircleDto;
         // The creator is always the caller, so a circle never starts without an admin.
-        const viewerId = await this.findViewerId(viewerClerkId);
-        if (!viewerId || (creatorUserId && creatorUserId !== viewerId)) {
+        if (creatorUserId && creatorUserId !== viewerId) {
             throw new ForbiddenException('A circle can only be created by yourself');
         }
         const finalCode = code ?? (await this.generateUniqueCode());
@@ -132,10 +121,9 @@ export class CircleService {
     async findUserSummaries(
         userId: string,
         year: number,
-        viewerClerkId: string | undefined,
+        viewerId: string,
     ): Promise<CircleSummary[]> {
         // Which circles a player is in (private ones included) is theirs to know.
-        const viewerId = await this.findViewerId(viewerClerkId);
         if (viewerId !== userId) throw new ForbiddenException("Another player's circles");
 
         const circles = await this.prisma.circle.findMany({
@@ -180,12 +168,12 @@ export class CircleService {
     }
 
     /** Bets of a circle for the "Paris" tab (viewer-aware secrecy, delegated). */
-    listBets(circleId: string, year: number, viewerClerkId?: string) {
-        return this.bets.listVisibleByCircle(circleId, year, viewerClerkId);
+    listBets(circleId: string, year: number, viewerId: string | null) {
+        return this.bets.listVisibleByCircle(circleId, year, viewerId);
     }
 
     /** A circle's page; its invite code stays reserved to its members. */
-    async findOne(id: string, viewerClerkId: string | undefined) {
+    async findOne(id: string, viewerId: string | null) {
         const circle = await this.prisma.circle.findUnique({
             where: { id },
             include: {
@@ -197,7 +185,6 @@ export class CircleService {
             },
         });
         if (!circle) return circle;
-        const viewerId = await this.findViewerId(viewerClerkId);
         const isMember = circle.memberships.some((membership) => membership.userId === viewerId);
         if (isMember) return circle;
         // Non-members (a public circle opened from search) see neither the code nor who is in it.
@@ -208,17 +195,9 @@ export class CircleService {
      * Name search for the global search palette: public circles + the viewer's
      * own circles (any visibility) matching the query. Lightweight payload.
      */
-    async search(query: string, viewerClerkId?: string): Promise<CircleSearchResult[]> {
+    async search(query: string, viewerId: string | null): Promise<CircleSearchResult[]> {
         const trimmed = query.trim();
         if (trimmed.length === 0) return [];
-
-        const viewer = viewerClerkId
-            ? await this.prisma.user.findUnique({
-                  where: { clerkId: viewerClerkId },
-                  select: { id: true },
-              })
-            : null;
-        const viewerId = viewer?.id;
 
         const circles = await this.prisma.circle.findMany({
             where: {

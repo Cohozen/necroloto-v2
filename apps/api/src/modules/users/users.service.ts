@@ -26,9 +26,9 @@ export class UsersService {
             .map((address) => address.emailAddress.toLowerCase());
     }
 
-    async create(createUserDto: CreateUserDto, viewerClerkId: string | undefined) {
+    async create(createUserDto: CreateUserDto, viewerClerkId: string) {
         // The row is provisioned for the JWT's own account, never another one.
-        if (!viewerClerkId || createUserDto.clerkId !== viewerClerkId) {
+        if (createUserDto.clerkId !== viewerClerkId) {
             throw new ForbiddenException('You can only provision your own account');
         }
 
@@ -76,7 +76,7 @@ export class UsersService {
         return created;
     }
 
-    async findByClerkId(clerkId: string, viewerClerkId: string | undefined) {
+    async findByClerkId(clerkId: string, viewerClerkId: string) {
         if (clerkId !== viewerClerkId) throw new ForbiddenException("Another player's account");
         return this.prisma.user.findUnique({
             where: { clerkId },
@@ -87,12 +87,8 @@ export class UsersService {
         });
     }
 
-    async update(id: string, updateUserDto: UpdateUserDto, viewerClerkId: string | undefined) {
-        const target = await this.prisma.user.findUnique({
-            where: { id },
-            select: { clerkId: true },
-        });
-        if (!viewerClerkId || target?.clerkId !== viewerClerkId) {
+    async update(id: string, updateUserDto: UpdateUserDto, viewerId: string) {
+        if (id !== viewerId) {
             throw new ForbiddenException("Another player's account");
         }
         return this.prisma.user.update({

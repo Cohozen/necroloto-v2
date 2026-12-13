@@ -5,33 +5,57 @@ import {
     Injectable,
     UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PrismaService } from '../../../prisma/prisma.service';
+import type { AuthenticatedRequest, ClerkClaims } from '../auth.types';
+import { claimsHaveAdmin } from '../clerk-claims';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
-interface AuthRequest {
-    headers: { authorization?: string };
-    user?: unknown;
-}
-
+/**
+ * Global guard (registered as APP_GUARD by AuthModule): every route needs a
+ * valid Clerk JWT unless marked `@Public()`. It resolves the caller once and
+ * puts it on the request: `request.user` (the claims, read by the role guards)
+ * and `request.viewer` (read by `@CurrentViewer()` / `@CurrentUserId()`).
+ */
 @Injectable()
 export class ClerkAuthGuard implements CanActivate {
-    private extractTokenFromHeader(request: AuthRequest): string | undefined {
-        const [type, token] = request.headers.authorization?.split(' ') ?? [];
-        return type === 'Bearer' ? token : undefined;
-    }
+    constructor(
+        private readonly reflector: Reflector,
+        private readonly prisma: PrismaService,
+    ) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
-        const request = context.switchToHttp().getRequest<AuthRequest>();
-        const token = this.extractTokenFromHeader(request);
+        const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+            context.getHandler(),
+            context.getClass(),
+        ]);
+        if (isPublic) return true;
 
-        if (!token) throw new UnauthorizedException();
+        const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+        const claims = await this.verifyClaims(request);
+        if (!claims.sub) throw new UnauthorizedException();
 
+        const user = await this.prisma.user.findUnique({
+            where: { clerkId: claims.sub },
+            select: { id: true },
+        });
+        request.user = claims;
+        request.viewer = {
+            clerkId: claims.sub,
+            userId: user?.id ?? null,
+            hasAdminClaim: claimsHaveAdmin(claims),
+        };
+        return true;
+    }
+
+    /** Verifies the Bearer token. The e2e harness overrides this step only. */
+    protected async verifyClaims(request: AuthenticatedRequest): Promise<ClerkClaims> {
+        const [type, token] = String(request.headers.authorization ?? '').split(' ');
+        if (type !== 'Bearer' || !token) throw new UnauthorizedException();
         try {
-            request.user = await verifyToken(token, {
-                jwtKey: process.env.CLERK_JWT_KEY,
-            });
+            return await verifyToken(token, { jwtKey: process.env.CLERK_JWT_KEY });
         } catch {
             throw new UnauthorizedException();
         }
-
-        return true;
     }
 }

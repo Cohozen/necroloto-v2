@@ -10,7 +10,8 @@ import { FakeClerkAuthGuard } from './fake-clerk-auth.guard';
 /** The real AppModule on the test database, with Clerk faked and Wikidata cut off. */
 export async function createTestApp(): Promise<{ app: INestApplication; prisma: PrismaService }> {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-        .overrideGuard(ClerkAuthGuard)
+        // The global guard is the ClerkAuthGuard provider (APP_GUARD useExisting).
+        .overrideProvider(ClerkAuthGuard)
         .useClass(FakeClerkAuthGuard)
         .overrideProvider(WikidataService)
         // No method: any Wikidata call fails loudly instead of reaching the network.

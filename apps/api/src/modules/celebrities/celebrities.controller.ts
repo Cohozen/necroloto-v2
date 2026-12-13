@@ -17,10 +17,9 @@ import {
     UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { CurrentClerkId } from '../auth/decorators/current-clerk-id.decorator';
-import { IsAdminClaim } from '../auth/decorators/is-admin-claim.decorator';
+import type { Viewer } from '../auth/auth.types';
+import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
-import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import { StorageService } from '../storage/storage.service';
 import { CelebritiesService } from './celebrities.service';
@@ -31,7 +30,6 @@ import { ProposeCelebrityDto } from './dto/propose-celebrity.dto';
 import { SearchCelebrityDto } from './dto/search-celebrity.dto';
 import { UpdateCelebrityDto } from './dto/update-celebrity.dto';
 
-@UseGuards(ClerkAuthGuard)
 @Controller('celebrities')
 export class CelebritiesController {
     constructor(
@@ -70,8 +68,8 @@ export class CelebritiesController {
     // draft. The entry is created PENDING (visible only to the proposer) until
     // an admin approves it.
     @Post('propose')
-    propose(@Body() dto: ProposeCelebrityDto, @CurrentClerkId() clerkId?: string) {
-        return this.celebritiesService.propose(dto, clerkId);
+    propose(@Body() dto: ProposeCelebrityDto, @CurrentViewer() viewer: Viewer) {
+        return this.celebritiesService.propose(dto, viewer.userId);
     }
 
     // Admin-only: validate a proposed celebrity (optionally enrich first).
@@ -96,8 +94,8 @@ export class CelebritiesController {
     }
 
     @Post('search')
-    search(@Body() searchCelebrityDto: SearchCelebrityDto, @CurrentClerkId() clerkId?: string) {
-        return this.celebritiesService.search(searchCelebrityDto, clerkId);
+    search(@Body() searchCelebrityDto: SearchCelebrityDto, @CurrentViewer() viewer: Viewer) {
+        return this.celebritiesService.search(searchCelebrityDto, viewer.userId);
     }
 
     @Post(':sourceId/merge/:targetId')
@@ -132,8 +130,8 @@ export class CelebritiesController {
     }
 
     @Get()
-    findAll(@CurrentClerkId() clerkId?: string) {
-        return this.celebritiesService.findAll(clerkId);
+    findAll(@CurrentViewer() viewer: Viewer) {
+        return this.celebritiesService.findAll(viewer.userId);
     }
 
     // Paginated, alphabetically-ordered catalogue for the bet draft (living picks
@@ -141,7 +139,7 @@ export class CelebritiesController {
     // an id. Any authenticated user — visibility filters pending to its proposer.
     @Get('catalogue')
     findCataloguePage(
-        @CurrentClerkId() clerkId?: string,
+        @CurrentViewer() viewer: Viewer,
         @Query('search') search?: string,
         @Query('category') category?: string,
         @Query('nationality') nationality?: string,
@@ -153,15 +151,15 @@ export class CelebritiesController {
     ) {
         return this.celebritiesService.findCataloguePage(
             { search, category, nationality, gender, ageMin, ageMax, take, skip },
-            clerkId,
+            viewer.userId,
         );
     }
 
     // Distinct categories/nationalities present in the visible catalogue, to
     // populate the filter menus. Declared before ":id" so "facets" isn't an id.
     @Get('facets')
-    findFacets(@CurrentClerkId() clerkId?: string) {
-        return this.celebritiesService.findFacets(clerkId);
+    findFacets(@CurrentViewer() viewer: Viewer) {
+        return this.celebritiesService.findFacets(viewer.userId);
     }
 
     // Admin-only: paginated catalogue (name search, status filter, alphabetical).
@@ -205,12 +203,8 @@ export class CelebritiesController {
     }
 
     @Get(':id')
-    findOne(
-        @Param('id') id: string,
-        @CurrentClerkId() clerkId?: string,
-        @IsAdminClaim() isAdmin?: boolean,
-    ) {
-        return this.celebritiesService.findOne(id, clerkId, isAdmin);
+    findOne(@Param('id') id: string, @CurrentViewer() viewer: Viewer) {
+        return this.celebritiesService.findOne(id, viewer.userId, viewer.hasAdminClaim);
     }
 
     @Patch(':id')

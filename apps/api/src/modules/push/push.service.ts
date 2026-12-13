@@ -43,12 +43,7 @@ export class PushService implements OnModuleInit {
     }
 
     /** Stores (or refreshes) a browser subscription for the current user. */
-    async subscribe(
-        clerkId: string | undefined,
-        dto: SubscribeDto,
-        userAgent?: string,
-    ): Promise<void> {
-        const userId = await this.resolveUserId(clerkId);
+    async subscribe(userId: string | null, dto: SubscribeDto, userAgent?: string): Promise<void> {
         if (!userId) return;
         await this.prisma.pushSubscription.upsert({
             where: { endpoint: dto.endpoint },
@@ -64,8 +59,7 @@ export class PushService implements OnModuleInit {
     }
 
     /** Removes a subscription by endpoint (ownership enforced via the user). */
-    async unsubscribe(clerkId: string | undefined, endpoint: string): Promise<void> {
-        const userId = await this.resolveUserId(clerkId);
+    async unsubscribe(userId: string | null, endpoint: string): Promise<void> {
         if (!userId) return;
         await this.prisma.pushSubscription.deleteMany({ where: { endpoint, userId } });
     }
@@ -126,10 +120,7 @@ export class PushService implements OnModuleInit {
      * subscriptions were targeted so the caller can tell the user whether a
      * device was actually registered.
      */
-    async sendTest(
-        clerkId: string | undefined,
-    ): Promise<{ enabled: boolean; subscriptions: number }> {
-        const userId = await this.resolveUserId(clerkId);
+    async sendTest(userId: string | null): Promise<{ enabled: boolean; subscriptions: number }> {
         if (!userId) return { enabled: this.enabled, subscriptions: 0 };
 
         const subscriptions = await this.prisma.pushSubscription.count({ where: { userId } });
@@ -139,12 +130,5 @@ export class PushService implements OnModuleInit {
             url: '/notifications',
         });
         return { enabled: this.enabled, subscriptions };
-    }
-
-    private resolveUserId(clerkId: string | undefined): Promise<string | null> {
-        if (!clerkId) return Promise.resolve(null);
-        return this.prisma.user
-            .findUnique({ where: { clerkId }, select: { id: true } })
-            .then((u) => u?.id ?? null);
     }
 }

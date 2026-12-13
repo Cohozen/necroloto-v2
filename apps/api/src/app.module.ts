@@ -3,6 +3,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './modules/auth/auth.module';
 import { AutomationModule } from './modules/automation/automation.module';
 import { BetsModule } from './modules/bets/bets.module';
 import { CelebritiesModule } from './modules/celebrities/celebrities.module';
@@ -20,6 +21,7 @@ import { PrismaModule } from './prisma/prisma.module';
         ScheduleModule.forRoot(),
         EventEmitterModule.forRoot(),
         PrismaModule,
+        AuthModule,
         UsersModule,
         CelebritiesModule,
         BetsModule,

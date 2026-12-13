@@ -113,23 +113,10 @@ export class BetsService {
         }
     }
 
-    /** DB id of the authenticated caller; an unknown Clerk id may not act. */
-    private async requireViewerId(viewerClerkId: string | undefined): Promise<string> {
-        const viewer = viewerClerkId
-            ? await this.prisma.user.findUnique({
-                  where: { clerkId: viewerClerkId },
-                  select: { id: true },
-              })
-            : null;
-        if (!viewer) throw new ForbiddenException('Unknown user');
-        return viewer.id;
-    }
-
-    async create(createBetDto: CreateBetDto, viewerClerkId: string | undefined) {
+    async create(createBetDto: CreateBetDto, viewerId: string) {
         const { celebrityIds = [], ...betData } = createBetDto;
 
         // The bet belongs to the caller, in a circle they are a member of.
-        const viewerId = await this.requireViewerId(viewerClerkId);
         if (betData.userId !== viewerId) {
             throw new ForbiddenException('A bet can only be created for yourself');
         }
@@ -179,8 +166,7 @@ export class BetsService {
      * updateBetWithCelebrities). pgBouncer-safe: uses a batched transaction
      * instead of an interactive one.
      */
-    async replaceCelebrities(betId: string, keys: string[], viewerClerkId: string | undefined) {
-        const viewerId = await this.requireViewerId(viewerClerkId);
+    async replaceCelebrities(betId: string, keys: string[], viewerId: string) {
         const bet = await this.prisma.bet.findUnique({
             where: { id: betId },
             include: { Circle: true },
@@ -232,7 +218,7 @@ export class BetsService {
         circleId: string,
         year: number,
         sort: SortByRank = 'points',
-        viewerClerkId?: string,
+        viewerId?: string,
     ) {
         const bets = await this.prisma.bet.findMany({
             where: { year, circleId },
@@ -252,18 +238,12 @@ export class BetsService {
         // Keep rosters secret until the season is revealed (now ≥ openDate) and
         // the circle has betsVisible — except the viewer's own bet. Totals/ranks
         // are already computed above, so blanking the picks doesn't affect them.
-        const viewer = viewerClerkId
-            ? await this.prisma.user.findUnique({
-                  where: { clerkId: viewerClerkId },
-                  select: { id: true },
-              })
-            : null;
         const revealed = (await this.seasons.isRevealed(year)) && sorted[0]?.Circle?.betsVisible;
 
         let currentRank = 1;
         return sorted.map((bet, index) => {
             if (index > 0 && value(bet) !== value(sorted[index - 1])) currentRank += 1;
-            const visible = bet.userId === viewer?.id || revealed;
+            const visible = bet.userId === viewerId || revealed;
             return {
                 ...bet,
                 rank: currentRank,
@@ -273,19 +253,13 @@ export class BetsService {
     }
 
     /** The leaderboard route: members only, like the "Paris" tab (non-members get nothing). */
-    async rankForViewer(
-        circleId: string,
-        year: number,
-        sort: SortByRank,
-        viewerClerkId: string | undefined,
-    ) {
-        const viewerId = await this.requireViewerId(viewerClerkId);
+    async rankForViewer(circleId: string, year: number, sort: SortByRank, viewerId: string) {
         const membership = await this.prisma.membership.findFirst({
             where: { circleId, userId: viewerId },
             select: { id: true },
         });
         if (!membership) return [];
-        return this.rankByYearAndCircle(circleId, year, sort, viewerClerkId);
+        return this.rankByYearAndCircle(circleId, year, sort, viewerId);
     }
 
     async findOne(id: string) {
@@ -304,8 +278,7 @@ export class BetsService {
     }
 
     /** The caller's own bets, every season (their picks are never secret to them). */
-    async findByUser(userId: string, viewerClerkId: string | undefined) {
-        const viewerId = await this.requireViewerId(viewerClerkId);
+    async findByUser(userId: string, viewerId: string) {
         if (userId !== viewerId) throw new ForbiddenException("Another player's bets are private");
 
         return this.prisma.bet.findMany({
@@ -329,14 +302,7 @@ export class BetsService {
      * season is revealed (now ≥ openDate) AND the circle has `betsVisible`.
      * Before reveal the others' picks stay secret.
      */
-    async listVisibleByCircle(circleId: string, year: number, viewerClerkId?: string) {
-        const viewer = viewerClerkId
-            ? await this.prisma.user.findUnique({
-                  where: { clerkId: viewerClerkId },
-                  select: { id: true },
-              })
-            : null;
-        const viewerId = viewer?.id;
+    async listVisibleByCircle(circleId: string, year: number, viewerId: string | null) {
         if (!viewerId) return [];
 
         const membership = await this.prisma.membership.findFirst({

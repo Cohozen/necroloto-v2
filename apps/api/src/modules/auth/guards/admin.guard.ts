@@ -1,7 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
-import type { ClerkClaims } from '../auth.types';
-import { claimsHaveAdmin, getClerkId } from '../clerk-claims';
+import type { AuthenticatedRequest } from '../auth.types';
 
 /**
  * Allows only global admins (manage the celebrity catalog, etc.).
@@ -13,21 +12,19 @@ import { claimsHaveAdmin, getClerkId } from '../clerk-claims';
  * Fallback: if the claim is absent and CLERK_SECRET_KEY is set, look the user
  * up via the Clerk backend API and read publicMetadata.roles.
  *
- * Must run after ClerkAuthGuard (which populates `request.user`).
+ * Must run after ClerkAuthGuard (which populates `request.viewer`).
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
     async canActivate(context: ExecutionContext): Promise<boolean> {
-        const request = context.switchToHttp().getRequest<{ user?: ClerkClaims }>();
+        const { viewer } = context.switchToHttp().getRequest<AuthenticatedRequest>();
+        if (viewer.hasAdminClaim) return true;
 
-        if (claimsHaveAdmin(request.user)) return true;
-
-        const clerkId = getClerkId(request);
         const secretKey = process.env.CLERK_SECRET_KEY;
-        if (clerkId && secretKey) {
+        if (secretKey) {
             try {
                 const clerk = createClerkClient({ secretKey });
-                const user = await clerk.users.getUser(clerkId);
+                const user = await clerk.users.getUser(viewer.clerkId);
                 const roles = (user.publicMetadata?.roles ?? []) as unknown;
                 if (Array.isArray(roles) && roles.includes('admin')) return true;
             } catch {
