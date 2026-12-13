@@ -10,6 +10,7 @@ This file only keeps what an agent could break without opening a skill. Detail l
 - **`necroloto-api`** — domain rules of the API: proposals, facets, seasons, bet locks, bet
   secrecy, async jobs, notifications, Web Push.
 - **`necroloto-web`** — front web: screens, API client pattern, design system, PWA, auth forms.
+- **`necroloto-relecture`** — review checklist of a diff (applied by Codex, see "Agent chain").
 
 **Priority**: this file and the `necroloto-*` skills win over the plugin modes installed on
 Corentin's machine (Ponytail, Caveman). "Fewest files" does not undo "one component per file",
@@ -134,6 +135,57 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
 - `routeTree.gen.ts` is generated (tracked, Biome-ignored): never edit it by hand.
 - Auth routes (`/sign-in`, `/sign-up`, `/forgot-password`) **require Clerk keys**; the rest of the
   UI stays previewable without them.
+
+## Agent chain
+
+Claude launches these on its own, without waiting to be asked. A sub-agent created during a
+session can only be launched from the next turn ("Agent type not found" until then).
+
+Order for a lot of code: **implement → `tests-lot` → Codex review → fix → commit → `docs-lot` →
+commit `docs:`**.
+
+- **`tests-lot`** (`.claude/agents/`, Sonnet) — once the code is written, before the review:
+  writes the missing unit tests for the logic the lot touches and runs the checks of the touched
+  packages. Does not commit, does not touch prod.
+- **Codex review** — before each code commit (never for a docs or config commit), Codex
+  (Corentin's ChatGPT subscription) reviews the diff applying the skill `necroloto-relecture`.
+  Launched in the background, from the repo root:
+
+  ```bash
+  codex exec -m gpt-6.2-sol -c model_reasoning_effort='"high"' --sandbox read-only --ephemeral -o <scratchpad>/codex-review.txt "Relecture du diff non commité (git status, git diff HEAD, fichiers non suivis compris). Tu ne modifies rien. Applique le skill necroloto-relecture. Intention du lot : <deux ou trois phrases>." < /dev/null
+  ```
+
+- **`docs-lot`** (`.claude/agents/`, Sonnet) — at the end of each lot, even a small one: updates
+  `AGENTS.md`, the `necroloto-*` skills, `README.md` and checks `docs/ROADMAP.md`. Does not commit.
+
+Codex rules:
+- Always give the **lot's intent**: Codex doesn't see the conversation and can't tell whether the
+  diff does what was meant without it.
+- Always `--sandbox read-only`: Codex never edits, commits or pushes. It reviews, Claude decides.
+- Always `< /dev/null`: in the background, `codex exec` otherwise waits for stdin and never reviews.
+- Model and effort are pinned in the command, never left to `~/.codex/config.toml` (the Codex app
+  may rewrite it). The output header (`model:`, `reasoning effort:`) confirms them.
+- Its remarks are leads, not verdicts: each one is checked (code, doc, reasoning) before being
+  reported to Corentin or fixed.
+- `codex exec review --commit` refuses a custom prompt: go through `codex exec`.
+- Codex stuck or unavailable: a `general-purpose` sub-agent applies the same skill as a fallback.
+- Codex reads this file natively and the skills through the tracked link
+  `.agents/skills → ../.claude/skills`. Skills are written in `.claude/skills/`, never in
+  `.agents/`. Sub-agents in `.claude/agents/` stay Claude-only.
+
+Two other moments where Codex reviews, same command with `-m gpt-6.2-astra` (its strongest model,
+kept for rare cases where a miss costs a lot), prompt replaced and always ended with « Une ligne par
+écart avec fichier:ligne et gravité, ou RAS. »:
+- **Prisma migration, new endpoint or guard change, before the commit**: « Tu ne modifies rien. Tu
+  es un joueur connecté malveillant : avec le diff non commité, essaie de lire les paris secrets
+  d'un autre joueur, de voir une célébrité PENDING qui n'est pas la tienne, d'agir en admin de
+  cercle ou en admin global sans l'être, de parier hors de la phase autorisée, ou de casser une
+  migration en prod (colonne non nullable sans défaut, contrainte unique sur des doublons). Ouvre
+  le skill necroloto-api. »
+- **A bug that resists, after two wrong hypotheses in the session**: symptoms, reproduction
+  steps and files involved, **without the session's lead** so as not to bias it: « Tu ne modifies
+  rien. Propose ta propre hypothèse de cause, avec les lignes de code qui l'étayent et le moyen de
+  la vérifier. »
 
 ## Commit hygiene
 
