@@ -92,12 +92,34 @@ in `celebrities.findOne` (fiche bettors), `bets.rankByYearAndCircle` (leader ros
 points kept) and `GET /circle/:id/bets`. The viewer comes from the JWT via `@CurrentClerkId()`
 (`modules/auth/current-user.decorator.ts`) → `User` by `clerkId` (`@unique`, so `findUnique`).
 
+## Authorization and identity
+
+- **Identity comes from the JWT only.** A user id, `clerkId` or `userId` in a body or path is never
+  trusted: services take `viewerClerkId` (`@CurrentClerkId()`), resolve it to `User.id`
+  (`clerkId` → `User`) and compare. Writes act **as the caller**: `POST /bets` (own bet, caller still
+  a member of the circle), `PATCH /bets/:id/celebrities` (bet owner, still a member), `POST /circle`
+  (creator = caller, always `ADMIN`), `POST /membership` (self, the circle `code` is required, role
+  always `MEMBER`; `DELETE /membership/:id` stays). Self-only reads/writes: `GET /bets/user/:userId`,
+  `GET /circle/user/:userId/summary`, `GET /users/clerk/:clerkId`, `PATCH /users/:id` (`email` is not
+  writable: Clerk owns it).
+- **Members-only reads**: `GET /bets/circle/:id/rank` answers `[]` to a non-member; on
+  `GET /circle/:id` a non-member gets `code: null` and `memberships: []`. `GET /circle/code/:code`
+  returns the bare circle. `Circle.code` is stripped from bet and fiche includes with Prisma `omit`:
+  keep it out of any new include that reaches a non-admin.
+- **Route surface is deliberately small.** No generic list/search/get-by-id/PATCH/DELETE on `bets`,
+  `circle` (besides `/:id`, `/code/:code`, `/search`, `/:id/bets`, `/:id/members`, the summary) or `membership`, and no
+  `GET /users`, `GET /users/:id`, `DELETE /users/:id`. A new route that returns bets, users or
+  memberships must filter by the viewer from the start; `test/removed-routes.e2e-spec.ts` pins the
+  removed ones, `authorization.e2e-spec.ts` and `account-and-circle-access.e2e-spec.ts` the refusals.
+- A check precedes the write, it is not part of the same DB operation (race window, known debt).
+
 ## Users
 
-`POST /users` (`UsersService.create`) is **idempotent**: it returns the existing row for a known
-`clerkId`, or **relinks the `clerkId` onto the row matching the email** (both `@unique`), so a
-verified email under a new `clerkId` (prod row cloned locally, Clerk instance migration) reconciles
-instead of hitting unique(email). Emits `user.welcomed` on a genuine new row only.
+`POST /users` (`UsersService.create`) is **idempotent** and only provisions the JWT's own Clerk id
+(another `clerkId` → 403). It returns the existing row for a known `clerkId`; otherwise, if a row
+already holds the email, it **relinks the `clerkId` onto it only when Clerk reports that address
+verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmails`), else **409**
+(clone/migration reconciliation). Emits `user.welcomed` on a genuine new row only.
 
 ## Async jobs (`modules/jobs`)
 

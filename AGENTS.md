@@ -122,6 +122,8 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   Catalogue and season mutations = global admin only, circle settings/members = circle admin.
   Exceptions, on purpose: `POST /celebrities/propose` and `GET /celebrities/wikidata/search` are
   open to any authenticated user.
+- **Identity is never trusted from a body or path**: compare it to the JWT's user, and keep list/
+  search/get-by-id routes for bets, users and memberships out of the API (skill `necroloto-api`).
 - **Celebrity status governs visibility, never points**: a PENDING row is visible only to its
   proposer (and admins) and still scores.
 - **One season = one calendar year**: `Bet.year` stays the key, **no `seasonId` FK on `Bet`**;

@@ -29,7 +29,9 @@ API:
 - another member's picks returned before `isRevealed && betsVisible` (any endpoint returning bets
   or bettors)
 - a mutation without the right guard (`AdminGuard` for catalogue/seasons, `CircleAdminGuard` for
-  circle settings/members); a viewer taken from the body or params instead of `@CurrentClerkId()`
+  circle settings/members); a viewer taken from the body or params instead of `@CurrentClerkId()`;
+  a user id/`clerkId` from the body or path used without comparing it to the JWT's user; a new
+  route returning bets, users or memberships unfiltered; `Circle.code` in an include
 - a DTO field without a class-validator decorator (the global pipe rejects unknown fields), a date
   without `@Type(() => Date)`
 - `import type` on an injected class or a DTO (breaks NestJS DI / class-validator at runtime)

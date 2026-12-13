@@ -23,6 +23,7 @@ Ce fichier porte le programme, pas l'avancement : le détail de ce qui est livr�
 - 🛡️ Validation DTO stricte (whitelist + forbidNonWhitelisted)
 - 🔑 `@unique` sur `User.clerkId`
 - 🚫 Pari refusé sur une célébrité déjà décédée
+- 🔒 Autorisations de l'API resserrées (identité tirée du JWT, routes inutilisées retirées, lectures réservées aux membres)
 
 _Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes ; upload de photo
 non câblé côté web.
@@ -57,3 +58,17 @@ non câblé côté web.
   secret des paris, les verrous, la visibilité PENDING et le draft.
 - Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,
   `db-inventory.mjs`) et `NEON_DATABASE_URL` dans `.env.example` : à retirer.
+- Autorisations, restes à traiter :
+  - les membres voient les lignes `User` complètes (e-mail, `clerkId`) des autres dans le classement
+    et les payloads de cercle ;
+  - `POST /users` stocke l'e-mail fourni par le client, non vérifié, à la première création ;
+  - un nom saisi librement dans un pari crée une célébrité APPROVED et contourne les propositions ;
+  - une célébrité PENDING d'un autre joueur peut fuiter via le dédoublonnage des propositions, la
+    résolution d'un pari par id/nom et les classements révélés ;
+  - `Circle.code` n'a pas de contrainte unique (migration de dédoublonnage à prévoir) ;
+  - les contrôles d'autorisation précèdent les écritures sans être dans la même opération BDD
+    (fenêtre de course) ;
+  - un non-membre qui ouvre un cercle public voit un classement vide et un bouton « Inviter » sans
+    code ;
+  - `supabase status` échoue sur `[inbucket]` dans `supabase/config.toml` (le CLI 3.4 attend
+    `[local_smtp]`).

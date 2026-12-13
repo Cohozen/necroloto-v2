@@ -60,6 +60,8 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
 - The Clerk user is resolved to a DB `User` and **provisioned on first sign-in** by
   `CurrentUserProvider` (GET `/users/clerk/:id`, POST `/users` on miss); read it via
   `useCurrentUser()`.
+- Joining a circle (`useJoinCircleByCode`) sends the circle `code` to `POST /membership` (the API refuses
+  without it, role is always `MEMBER`); the API has no generic bet/membership/user list routes.
 - Aggregates the raw CRUD doesn't expose have dedicated endpoints: `GET /circle/user/:id/summary`
   (`allowEdit`/`allowNewBet`, `bettingOpen`, `seasonPhase`, `revealed`), `GET /circle/:id/bets`,
   `GET /celebrities/deaths/feed`, `GET /celebrities/catalogue`, `GET /celebrities/facets`,
@@ -93,7 +95,7 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
   season, else nothing; `useCountdown` refreshes every minute (no seconds). "Décès récents"
   (`DeathFeedItem`) rows link to `/celebrities/$id`.
 - **Bet draft** (`/celebrities`, "Mon pari"): edits the bet of the **selected circle** (selector
-  defaults to the bet's circle, or the user's first), seeding the selection from it and saving via
+  defaults to the bet's circle, or the user's first; bets of circles the player left are ignored), seeding the selection from it and saving via
   `POST /bets` or `PATCH /bets/:id/celebrities` (≥1 celebrity). Caps at `MAX_BET_CELEBRITIES` (50,
   `queries.ts`). Grid paginated with infinite scroll (`useCatalogueCelebrities` →
   `GET /celebrities/catalogue`, `CATALOGUE_PAGE = 24`, `IntersectionObserver` sentinel +

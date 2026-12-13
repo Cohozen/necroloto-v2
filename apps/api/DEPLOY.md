@@ -17,7 +17,7 @@ pour embarquer `@necroloto/shared`). Config dans `railway.json` :
 | `DATABASE_URL` | transaction pooler Supabase (port **6543**, `?pgbouncer=true`) | runtime |
 | `DIRECT_URL` | session pooler Supabase (port **5432**) | migrations |
 | `CLERK_JWT_KEY` | clé publique JWT Clerk | vérif des tokens |
-| `CLERK_SECRET_KEY` | secret Clerk | lecture des rôles admin |
+| `CLERK_SECRET_KEY` | secret Clerk | lecture des rôles admin ; vérifie les e-mails à la création de compte (`POST /users`) |
 | `ADMIN_CLERK_IDS` | ids Clerk des admins globaux, séparés par virgule | destinataires des notifs admin ; vide = no-op |
 | `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | projet Supabase prod | Storage (photos) |
 | `SUPABASE_BUCKET` | `images` par défaut | |
