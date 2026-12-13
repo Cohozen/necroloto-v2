@@ -70,5 +70,3 @@ non câblé côté web.
     (fenêtre de course) ;
   - un non-membre qui ouvre un cercle public voit un classement vide et un bouton « Inviter » sans
     code ;
-  - `supabase status` échoue sur `[inbucket]` dans `supabase/config.toml` (le CLI 3.4 attend
-    `[local_smtp]`).
