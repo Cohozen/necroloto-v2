@@ -18,8 +18,9 @@ message that launched you gives the intent: test what the lot is meant to do, no
 
 ## Writing tests
 
-Only for **non-trivial logic the lot adds or changes**: a branch, a rule, a computation, a guard,
-a mapping. No test for a pure UI tweak, a rename or a DTO field.
+Per the socle ("Tests et vérification"): **every function the lot writes or modifies** gets a test,
+wherever a runner exists (`apps/api`, `packages/shared`). Not a pure UI tweak, a rename or a DTO
+field (no function), nor a file with no runner (`apps/web`).
 
 - **`packages/shared`** — `node:test` in `packages/shared/test/*.test.mjs`, importing the built
   output (look at the existing tests and copy their style).

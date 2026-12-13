@@ -52,6 +52,14 @@ Web:
 - `routeTree.gen.ts` edited by hand
 - a rule enforced on the front only (secrecy, lock, admin) with no server-side check
 
+Socle (the block at the end of `AGENTS.md`):
+- a nested ternary; an empty `catch` or a default (`return null`, `?? []`) that turns a failure
+  into an empty result
+- code, names, comments or log messages not in English; a comment that repeats the code
+- a type, interface or enum declared in the file that uses it; more than one class per file
+  (except the nested DTO classes of one payload, see AGENTS.md)
+- a relative import where a project alias exists; a dependency added for a few lines of code
+
 Repo:
 - a secret or a real key committed; `.env*` files other than `.env.example` added
 - `useImportType` re-enabled in `biome.json`
@@ -67,8 +75,8 @@ that bypasses visibility filters.
 
 ## 4. Tests
 
-Non-trivial logic added or changed in `apps/api` or `packages/shared` without a test that would
-fail if it broke: report it (the `tests-lot` sub-agent should have written it).
+A function written or modified in `apps/api` or `packages/shared` without a test that would fail
+if it broke: report it (socle rule; the `tests-lot` sub-agent should have written it).
 
 ## 5. Over-engineering
 
