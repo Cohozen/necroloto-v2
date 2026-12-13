@@ -30,11 +30,11 @@ App mobile (à venir, Expo)  ─┼── HTTP ──▶  API NestJS  ──Pris
 ```
 necroloto-v2/
 ├── apps/
-│   ├── api/            # API NestJS (voir apps/api/DEPLOY.md)
+│   ├── api/            # API NestJS
 │   └── web/            # Front web (Vite + React + Tailwind v4 + shadcn)
 ├── docs/
 │   ├── mockups/        # design system néon/arcade généré (source du thème web)
-│   └── front-web-pages.md  # navigation V2 + écrans
+│   └── ROADMAP.md      # backlog
 ├── packages/
 │   └── shared/         # @necroloto/shared : scoring + enums partagés
 ├── Dockerfile          # build de l'API pour la prod (contexte = racine, déployé sur Railway)
@@ -183,7 +183,7 @@ Le travail long/réseau (sync Wikidata en masse, scans de décès) est tracé da
 `SyncJob` (statut + compteurs de progression + `payload`/`result` JSON).
 
 - **Bulk-enrich** (`POST /jobs/bulk-enrich`) crée la ligne et **fire-and-forget** le worker →
-  réponse `202` immédiate ; le front poll `GET /jobs/:id`. Un **sémaphore global** (3 en
+  réponse `202` immédiate ; le front poll `GET /jobs/:id`. Un **sémaphore global** (2 en
   parallèle, fait main car `p-limit` v6 est ESM-only et casse le build CJS) limite les appels
   Wikidata concurrents **tous jobs confondus**. Les échecs par fiche sont isolés dans
   `result.errors`.
@@ -204,5 +204,5 @@ in-app. Sens unique : les modules domaine n'importent que `notifications/events.
 
 ## Déploiement
 
-API sur Railway via Docker — procédure complète dans
-[apps/api/DEPLOY.md](apps/api/DEPLOY.md). Déclenché par un push sur `main`.
+Un push sur `main` déploie la prod : API sur Railway (Docker), web sur Vercel. Variables et
+vérifications dans [apps/api/DEPLOY.md](apps/api/DEPLOY.md).
