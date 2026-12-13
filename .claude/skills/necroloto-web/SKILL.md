@@ -108,8 +108,9 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
   `LeaderPicksCard` (Paris tab + leaderboard), the admin "Eye" action, the deaths feed and ⌘K.
   `CelebrityPortrait` takes a `photo` prop with an `onError` fallback to the monogram. `StatusBadge`
   agrees Vivant/Vivante · Décédé/Décédée from `gender` (inclusive `·e` fallback). `PointsHero` on
-  the active season; its player count is `CelebrityDetail.impactedBettors` (death-season bettors
-  when deceased, active-season bettors when alive). "Qui a parié dessus" grouped by season, each
+  the active season; its player count is `CelebrityDetail.impactedBettors` (distinct players, not
+  bets, since one player in two circles has two bets: death-season players when deceased,
+  active-season players when alive). "Qui a parié dessus" grouped by season, each
   row with an `outcome`: `scored`, `potential`, or `missed` (`points === 0 && (dead || year <
   activeYear)` — never show points a bet can no longer earn). "Voir sur Wikidata" when linked.
   Back button: `router.history.back()` when there is history (`useCanGoBack`), else the catalogue.
