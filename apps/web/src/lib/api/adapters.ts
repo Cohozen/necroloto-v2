@@ -265,9 +265,10 @@ export function toCelebrityDetail(
     const points = celebrityPoints(c);
     const summary = toCelebritySummary(c);
 
-    const bettors: Bettor[] = c.CelebritiesOnBet.filter(
+    const visibleBets = c.CelebritiesOnBet.filter(
         (e) => e.bet.circleId && myCircleIds.has(e.bet.circleId),
-    ).map((e) => {
+    );
+    const bettors: Bettor[] = visibleBets.map((e) => {
         const isYou = e.bet.userId === currentUserId;
         const name = userDisplayName(e.bet.user);
         // Scoring is per-year (death year must match bet year), so a past bet that
@@ -290,7 +291,10 @@ export function toCelebrityDetail(
     // points (dead) only the death-season bettors are credited; for the potential
     // (alive) only the current-season bettors could earn it. Scoring is per-year.
     const impactedYear = dead && c.death ? deathYear(new Date(c.death)) : activeYear;
-    const impactedBettors = bettors.filter((b) => b.year === impactedYear).length;
+    // A player in several circles has one bet per circle: count players, not bets.
+    const impactedBettors = new Set(
+        visibleBets.filter((e) => e.bet.year === impactedYear).map((e) => e.bet.userId),
+    ).size;
 
     return {
         id: c.id,
