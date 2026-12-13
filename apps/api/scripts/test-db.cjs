@@ -13,6 +13,24 @@ const TEST_DB_NAME = 'necroloto_test';
 const ADMIN_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const TEST_DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:54322/${TEST_DB_NAME}`;
 
+/**
+ * The current env with the test database forced, and dotenv's DOTENV_CONFIG_*
+ * switches dropped: prisma.config.ts and main.ts both import 'dotenv/config',
+ * and DOTENV_CONFIG_OVERRIDE would let apps/api/.env win over the test URL.
+ */
+function testDatabaseEnv(extra = {}) {
+    const env = {
+        ...process.env,
+        DATABASE_URL: TEST_DATABASE_URL,
+        DIRECT_URL: TEST_DATABASE_URL,
+        ...extra,
+    };
+    for (const key of Object.keys(env)) {
+        if (key.startsWith('DOTENV_CONFIG_')) delete env[key];
+    }
+    return env;
+}
+
 function assertTestDatabase(url) {
     const { hostname, pathname } = new URL(url);
     if (hostname !== '127.0.0.1' || pathname !== `/${TEST_DB_NAME}`) {
@@ -39,7 +57,7 @@ async function prepareTestDatabase() {
 
     execSync('pnpm exec prisma migrate deploy', {
         cwd: path.join(__dirname, '..'),
-        env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL, DIRECT_URL: TEST_DATABASE_URL },
+        env: testDatabaseEnv(),
         stdio: ['ignore', 'ignore', 'inherit'],
     });
 }
@@ -77,10 +95,10 @@ async function seedWebFixtures() {
 
 module.exports = {
     TEST_DATABASE_URL,
-    WEB_FIXTURE_CELEBRITIES,
     assertTestDatabase,
     prepareTestDatabase,
     seedWebFixtures,
+    testDatabaseEnv,
 };
 
 if (require.main === module) {

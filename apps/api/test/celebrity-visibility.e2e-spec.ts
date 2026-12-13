@@ -14,7 +14,8 @@ describe('PENDING celebrity visibility on GET /celebrities/:id', () => {
     });
 
     afterAll(async () => {
-        await app.close();
+        // app is unset when createTestApp failed: let that error surface alone.
+        await app?.close();
     });
 
     beforeEach(async () => {
@@ -40,7 +41,9 @@ describe('PENDING celebrity visibility on GET /celebrities/:id', () => {
     it('shows a pending proposal to its proposer', async () => {
         const { proposer, pending } = await seedPendingProposal();
 
-        await getCelebrityAs(proposer.clerkId, pending.id).expect(200);
+        const response = await getCelebrityAs(proposer.clerkId, pending.id).expect(200);
+
+        expect(response.body.id).toBe(pending.id);
     });
 
     it('hides a pending proposal from another player', async () => {
@@ -55,6 +58,10 @@ describe('PENDING celebrity visibility on GET /celebrities/:id', () => {
     it('shows a pending proposal to a global admin', async () => {
         const { other, pending } = await seedPendingProposal();
 
-        await getCelebrityAs(other.clerkId, pending.id).set(TEST_ADMIN_HEADER, '1').expect(200);
+        const response = await getCelebrityAs(other.clerkId, pending.id)
+            .set(TEST_ADMIN_HEADER, '1')
+            .expect(200);
+
+        expect(response.body.id).toBe(pending.id);
     });
 });

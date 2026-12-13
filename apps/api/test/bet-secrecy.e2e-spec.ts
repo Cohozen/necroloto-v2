@@ -21,7 +21,8 @@ describe('Bet secrecy on GET /circle/:id/bets', () => {
     });
 
     afterAll(async () => {
-        await app.close();
+        // app is unset when createTestApp failed: let that error surface alone.
+        await app?.close();
     });
 
     beforeEach(async () => {
@@ -33,10 +34,16 @@ describe('Bet secrecy on GET /circle/:id/bets', () => {
         const alice = await createUser(prisma, 'alice');
         const bob = await createUser(prisma, 'bob');
         const circle = await createCircle(prisma, [alice, bob], { betsVisible });
-        const celebrity = await createCelebrity(prisma, 'Some Celebrity');
-        await createBet(prisma, alice, circle, [celebrity]);
-        await createBet(prisma, bob, circle, [celebrity]);
-        return { alice, bob, circle };
+        // Distinct picks, so a leak through the returned picks shows too.
+        const alicePick = await createCelebrity(prisma, 'Alice Pick');
+        const bobPick = await createCelebrity(prisma, 'Bob Pick');
+        await createBet(prisma, alice, circle, [alicePick]);
+        await createBet(prisma, bob, circle, [bobPick]);
+        return { alice, bob, circle, alicePick };
+    }
+
+    function pickedIds(bets: { CelebritiesOnBet: { celebrityId: string }[] }[]) {
+        return bets.flatMap((bet) => bet.CelebritiesOnBet.map((pick) => pick.celebrityId));
     }
 
     function listBetsAs(clerkId: string, circleId: string) {
@@ -46,11 +53,12 @@ describe('Bet secrecy on GET /circle/:id/bets', () => {
     }
 
     it("shows only the viewer's own bet before the season opens", async () => {
-        const { bob, circle } = await seedCircle('betting', true);
+        const { bob, circle, alicePick } = await seedCircle('betting', true);
 
         const response = await listBetsAs(bob.clerkId, circle.id).expect(200);
 
         expect(response.body.map((bet: { userId: string }) => bet.userId)).toEqual([bob.id]);
+        expect(pickedIds(response.body)).not.toContain(alicePick.id);
     });
 
     it('shows every bet once the season is open and the circle has betsVisible', async () => {
@@ -63,11 +71,12 @@ describe('Bet secrecy on GET /circle/:id/bets', () => {
     });
 
     it('keeps other bets secret in an open season when the circle has betsVisible off', async () => {
-        const { bob, circle } = await seedCircle('season-open', false);
+        const { bob, circle, alicePick } = await seedCircle('season-open', false);
 
         const response = await listBetsAs(bob.clerkId, circle.id).expect(200);
 
         expect(response.body.map((bet: { userId: string }) => bet.userId)).toEqual([bob.id]);
+        expect(pickedIds(response.body)).not.toContain(alicePick.id);
     });
 
     it('returns nothing to a user outside the circle', async () => {

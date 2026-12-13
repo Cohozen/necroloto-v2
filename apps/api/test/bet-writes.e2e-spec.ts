@@ -15,17 +15,21 @@ describe('POST /bets', () => {
     });
 
     afterAll(async () => {
-        await app.close();
+        // app is unset when createTestApp failed: let that error surface alone.
+        await app?.close();
     });
 
     beforeEach(async () => {
         await resetDatabase(prisma);
     });
 
-    async function seed(phase: 'betting' | 'season-open') {
+    async function seed(
+        phase: 'betting' | 'season-open',
+        settings: { allowNewBet?: boolean } = {},
+    ) {
         await createSeason(prisma, phase);
         const alice = await createUser(prisma, 'alice');
-        const circle = await createCircle(prisma, [alice]);
+        const circle = await createCircle(prisma, [alice], settings);
         return { alice, circle };
     }
 
@@ -58,6 +62,32 @@ describe('POST /bets', () => {
             year,
             celebrityIds: [living.id],
         }).expect(403);
+    });
+
+    it('lets a player join late once the season is open when the circle has allowNewBet', async () => {
+        const { alice, circle } = await seed('season-open', { allowNewBet: true });
+        const living = await createCelebrity(prisma, 'Living Celebrity');
+
+        await postBet(alice.clerkId, {
+            userId: alice.id,
+            circleId: circle.id,
+            year,
+            celebrityIds: [living.id],
+        }).expect(201);
+    });
+
+    it("accepts a celebrity who died during the bet's own year", async () => {
+        const { alice, circle } = await seed('betting');
+        const diedThisYear = await createCelebrity(prisma, 'Died This Year', {
+            death: new Date(Date.UTC(year, 0, 1)),
+        });
+
+        await postBet(alice.clerkId, {
+            userId: alice.id,
+            circleId: circle.id,
+            year,
+            celebrityIds: [diedThisYear.id],
+        }).expect(201);
     });
 
     it('refuses a celebrity who died before the season, naming them', async () => {

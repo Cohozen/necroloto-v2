@@ -5,24 +5,28 @@
 
 const { execSync, spawn } = require('node:child_process');
 const path = require('node:path');
-const { TEST_DATABASE_URL, prepareTestDatabase, seedWebFixtures } = require('./test-db.cjs');
+const { prepareTestDatabase, seedWebFixtures, testDatabaseEnv } = require('./test-db.cjs');
 
 const apiDir = path.join(__dirname, '..');
 
 async function main() {
     await prepareTestDatabase();
     await seedWebFixtures();
-    execSync('pnpm exec nest build -p tsconfig.e2e.json', { cwd: apiDir, stdio: 'inherit' });
+    execSync(
+        'pnpm --filter @necroloto/shared build && pnpm exec prisma generate && pnpm exec nest build -p tsconfig.e2e.json',
+        {
+            cwd: apiDir,
+            stdio: 'inherit',
+        },
+    );
 
     const server = spawn(process.execPath, ['dist-e2e/src/main.js'], {
         cwd: apiDir,
         stdio: 'inherit',
-        env: {
-            ...process.env,
-            DATABASE_URL: TEST_DATABASE_URL,
+        env: testDatabaseEnv({
             PORT: process.env.E2E_API_PORT ?? '3100',
             FRONTEND_ORIGIN: process.env.E2E_WEB_ORIGIN ?? 'http://localhost:5174',
-        },
+        }),
     });
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
     server.on('exit', (code) => process.exit(code ?? 0));
