@@ -1,0 +1,103 @@
+import type { PrismaService } from '../src/prisma/prisma.service';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+export async function resetDatabase(prisma: PrismaService): Promise<void> {
+    await prisma.$executeRawUnsafe(
+        'TRUNCATE "CelebritiesOnBet", "Bet", "Membership", "Circle", "Notification", "PushSubscription", "Celebrity", "Season", "SyncJob", "User" CASCADE',
+    );
+}
+
+export function createUser(prisma: PrismaService, name: string) {
+    return prisma.user.create({
+        data: { clerkId: `clerk_${name}`, email: `${name}@test.local`, username: name },
+    });
+}
+
+/** A circle whose first member is its admin. */
+export async function createCircle(
+    prisma: PrismaService,
+    members: { id: string }[],
+    settings: { betsVisible?: boolean; allowEdit?: boolean; allowNewBet?: boolean } = {},
+) {
+    const [admin, ...others] = members;
+    return prisma.circle.create({
+        data: {
+            name: 'Test circle',
+            allowNewBet: settings.allowNewBet ?? false,
+            allowEdit: settings.allowEdit ?? false,
+            betsVisible: settings.betsVisible ?? true,
+            memberships: {
+                create: [
+                    { userId: admin.id, role: 'ADMIN' },
+                    ...others.map((member) => ({ userId: member.id })),
+                ],
+            },
+        },
+    });
+}
+
+/**
+ * A season for the current UTC year, positioned around now: `betting` (bets
+ * open, season not revealed yet) or `season-open` (bets closed, revealed).
+ */
+export function createSeason(prisma: PrismaService, phase: 'betting' | 'season-open') {
+    const now = Date.now();
+    const dates =
+        phase === 'betting'
+            ? {
+                  betStart: now - DAY,
+                  betEnd: now + 10 * DAY,
+                  open: now + 20 * DAY,
+                  close: now + 300 * DAY,
+              }
+            : {
+                  betStart: now - 40 * DAY,
+                  betEnd: now - 30 * DAY,
+                  open: now - 20 * DAY,
+                  close: now + 300 * DAY,
+              };
+
+    return prisma.season.create({
+        data: {
+            year: new Date(now).getUTCFullYear(),
+            betStartDate: new Date(dates.betStart),
+            betEndDate: new Date(dates.betEnd),
+            openDate: new Date(dates.open),
+            closeDate: new Date(dates.close),
+        },
+    });
+}
+
+export function createCelebrity(
+    prisma: PrismaService,
+    name: string,
+    fields: {
+        birth?: Date;
+        death?: Date;
+        status?: 'PENDING' | 'APPROVED';
+        proposedBy?: string;
+    } = {},
+) {
+    return prisma.celebrity.create({
+        data: { name, birth: fields.birth ?? new Date('1950-01-01'), ...fields },
+    });
+}
+
+export function createBet(
+    prisma: PrismaService,
+    user: { id: string },
+    circle: { id: string },
+    celebrities: { id: string }[],
+) {
+    return prisma.bet.create({
+        data: {
+            userId: user.id,
+            circleId: circle.id,
+            year: new Date().getUTCFullYear(),
+            CelebritiesOnBet: {
+                create: celebrities.map((celebrity) => ({ celebrityId: celebrity.id })),
+            },
+        },
+    });
+}

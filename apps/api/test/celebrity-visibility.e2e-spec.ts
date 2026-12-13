@@ -1,0 +1,60 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { PrismaService } from '../src/prisma/prisma.service';
+import { createTestApp } from './create-test-app';
+import { TEST_ADMIN_HEADER, TEST_CLERK_ID_HEADER } from './fake-clerk-auth.guard';
+import { createCelebrity, createUser, resetDatabase } from './fixtures';
+
+describe('PENDING celebrity visibility on GET /celebrities/:id', () => {
+    let app: INestApplication;
+    let prisma: PrismaService;
+
+    beforeAll(async () => {
+        ({ app, prisma } = await createTestApp());
+    });
+
+    afterAll(async () => {
+        await app.close();
+    });
+
+    beforeEach(async () => {
+        await resetDatabase(prisma);
+    });
+
+    async function seedPendingProposal() {
+        const proposer = await createUser(prisma, 'proposer');
+        const other = await createUser(prisma, 'other');
+        const pending = await createCelebrity(prisma, 'Pending Proposal', {
+            status: 'PENDING',
+            proposedBy: proposer.id,
+        });
+        return { proposer, other, pending };
+    }
+
+    function getCelebrityAs(clerkId: string, celebrityId: string) {
+        return request(app.getHttpServer())
+            .get(`/celebrities/${celebrityId}`)
+            .set(TEST_CLERK_ID_HEADER, clerkId);
+    }
+
+    it('shows a pending proposal to its proposer', async () => {
+        const { proposer, pending } = await seedPendingProposal();
+
+        await getCelebrityAs(proposer.clerkId, pending.id).expect(200);
+    });
+
+    it('hides a pending proposal from another player', async () => {
+        const { other, pending } = await seedPendingProposal();
+
+        // findOne returns null, which Nest serializes as an empty 200 body.
+        const response = await getCelebrityAs(other.clerkId, pending.id).expect(200);
+
+        expect(response.text).toBe('');
+    });
+
+    it('shows a pending proposal to a global admin', async () => {
+        const { other, pending } = await seedPendingProposal();
+
+        await getCelebrityAs(other.clerkId, pending.id).set(TEST_ADMIN_HEADER, '1').expect(200);
+    });
+});

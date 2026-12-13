@@ -5,5 +5,12 @@
     "testRegex": ".e2e-spec.ts$",
     "transform": {
         "^.+\\.(t|j)s$": "ts-jest"
-    }
+    },
+    "moduleNameMapper": {
+        "^@/prisma/(.*)$": "<rootDir>/../generated/prisma/$1",
+        "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
+    "globalSetup": "<rootDir>/global-setup.cjs",
+    "setupFiles": ["<rootDir>/setup-env.cjs"],
+    "maxWorkers": 1
 }
