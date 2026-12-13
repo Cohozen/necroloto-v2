@@ -4,10 +4,6 @@ import { IsDate, IsOptional, IsString } from 'class-validator';
 export class UpdateUserDto {
     @IsOptional()
     @IsString()
-    email?: string;
-
-    @IsOptional()
-    @IsString()
     image?: string;
 
     // Nullable on purpose: a cleared username is sent as null. @IsOptional()
