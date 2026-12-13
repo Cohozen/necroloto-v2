@@ -3,6 +3,7 @@
 // 127.0.0.1, so a test run can't touch prod or the local clone of prod data.
 //
 //   node scripts/test-db.cjs   create the database if missing + apply migrations
+//   seedWebFixtures()          reset it to the data the Playwright specs expect
 
 const { execSync } = require('node:child_process');
 const path = require('node:path');
@@ -43,7 +44,44 @@ async function prepareTestDatabase() {
     });
 }
 
-module.exports = { TEST_DATABASE_URL, assertTestDatabase, prepareTestDatabase };
+const WEB_FIXTURE_CELEBRITIES = ['Alpha Fixture', 'Beta Fixture', 'Gamma Fixture'];
+
+/**
+ * Wipes the test database and seeds what the web e2e specs rely on: a season of
+ * the current UTC year in its betting window, and a few living celebrities. The
+ * e2e Clerk account gets its User row from the app itself on first sign-in.
+ */
+async function seedWebFixtures() {
+    const client = new Client({ connectionString: TEST_DATABASE_URL });
+    await client.connect();
+    try {
+        await client.query(
+            'TRUNCATE "CelebritiesOnBet", "Bet", "Membership", "Circle", "Notification", "PushSubscription", "Celebrity", "Season", "SyncJob", "User" CASCADE',
+        );
+        await client.query(
+            `INSERT INTO "Season" (id, year, "betStartDate", "betEndDate", "openDate", "closeDate", "updatedAt")
+             VALUES (gen_random_uuid(), extract(year from now() at time zone 'utc'),
+                     now() - interval '1 day', now() + interval '10 days',
+                     now() + interval '20 days', now() + interval '300 days', now())`,
+        );
+        for (const name of WEB_FIXTURE_CELEBRITIES) {
+            await client.query(
+                `INSERT INTO "Celebrity" (id, name, birth, "updatedAt") VALUES (gen_random_uuid(), $1, '1950-01-01', now())`,
+                [name],
+            );
+        }
+    } finally {
+        await client.end();
+    }
+}
+
+module.exports = {
+    TEST_DATABASE_URL,
+    WEB_FIXTURE_CELEBRITIES,
+    assertTestDatabase,
+    prepareTestDatabase,
+    seedWebFixtures,
+};
 
 if (require.main === module) {
     prepareTestDatabase().then(

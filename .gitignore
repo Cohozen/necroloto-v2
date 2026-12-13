@@ -4,6 +4,7 @@ node_modules/
 
 # builds
 dist/
+dist-e2e/
 build/
 generated/
 .turbo/
@@ -23,3 +24,7 @@ pnpm-debug.log*
 .idea/
 .vscode/
 *.local
+
+# test outputs
+test-results/
+playwright-report/
