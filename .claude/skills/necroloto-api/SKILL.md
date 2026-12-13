@@ -19,7 +19,7 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   **enriched inline** (`enrich` → dates/photo/role + facets + `recalculatePoints`).
 - **Visibility, not scoring**: `recalculatePoints` ignores status, so a PENDING that dies still
   scores for its proposer. `findAll`/`search` filter `OR[{APPROVED},{PENDING, proposedBy: viewer}]`,
-  `findOne` 404s a foreign PENDING (admins pass via `@IsAdminClaim()`), `deathFeed` is
+  `findOne` returns `null` for a foreign PENDING — an empty 200 body, not a 404, same as an unknown id (admins pass via `@IsAdminClaim()`), `deathFeed` is
   `APPROVED`-only.
 - `proposedBy`/`proposedAt` ride **only** the admin payload (`findPage`: `pending` filter +
   `proposedAt desc` order, plus a `wikidata` axis `linked`/`unlinked` on `wikidataId` null) — never

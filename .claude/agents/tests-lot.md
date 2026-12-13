@@ -64,7 +64,8 @@ Only for the packages the diff touches:
 
 Both e2e suites need the local Postgres (`colima start`, then `supabase start` in `apps/api`): if
 `node apps/api/scripts/test-db.cjs` says it's unreachable, report it and stop — never point a test
-at another database. They only touch `necroloto_test`, never the local clone of prod nor prod.
+at another database. They only touch `necroloto_test`, never the local clone of prod nor prod, and they wipe it: run
+them one after the other, never both at once.
 A Playwright failure leaves a screenshot and a trace under `apps/web/test-results/`: read the
 screenshot before concluding.
 
