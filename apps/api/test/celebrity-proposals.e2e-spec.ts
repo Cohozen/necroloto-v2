@@ -43,8 +43,12 @@ describe('POST /celebrities/propose', () => {
             birth: '1940-05-01',
         }).expect(201);
 
-        expect(response.body).toMatchObject({ status: 'PENDING', proposedBy: player.id });
+        expect(response.body).toMatchObject({ status: 'PENDING' });
         expect(response.body.death).toBeNull();
+        const created = await prisma.celebrity.findUniqueOrThrow({
+            where: { id: response.body.id },
+        });
+        expect(created.proposedBy).toBe(player.id);
     });
 
     it('refuses a death date sent by the player', async () => {
@@ -62,6 +66,7 @@ describe('POST /celebrities/propose', () => {
     it.each([
         ['a photo URL', { photo: 'https://tracker.example/pixel.gif' }],
         ['a malformed Wikidata id', { wikidataId: 'Q1&action=edit' }],
+        ['an overlong Wikidata id', { wikidataId: `Q${'1'.repeat(30)}` }],
         ['an overlong name', { name: 'x'.repeat(101) }],
     ])('refuses %s', async (_label, fields) => {
         const player = await createUser(prisma, 'player');
@@ -80,7 +85,10 @@ describe('POST /celebrities/propose', () => {
         const response = await proposeAs(player.clerkId, { name: 'same name' }).expect(201);
 
         expect(response.body.id).not.toBe(foreign.id);
-        expect(response.body.proposedBy).toBe(player.id);
+        const created = await prisma.celebrity.findUniqueOrThrow({
+            where: { id: response.body.id },
+        });
+        expect(created.proposedBy).toBe(player.id);
     });
 
     it("refuses a Wikidata entity another player's proposal already holds", async () => {
@@ -100,11 +108,15 @@ describe('POST /celebrities/propose', () => {
 
     it('reuses an approved celebrity of the same name', async () => {
         const player = await createUser(prisma, 'player');
-        const approved = await createCelebrity(prisma, 'Approved Name');
+        const other = await createUser(prisma, 'other');
+        const approved = await createCelebrity(prisma, 'Approved Name', { proposedBy: other.id });
 
         const response = await proposeAs(player.clerkId, { name: 'approved name' }).expect(201);
 
         expect(response.body.id).toBe(approved.id);
+        // Who proposed it stays admin-only.
+        expect(response.body).not.toHaveProperty('proposedBy');
+        expect(JSON.stringify(response.body)).not.toContain(other.id);
     });
 });
 

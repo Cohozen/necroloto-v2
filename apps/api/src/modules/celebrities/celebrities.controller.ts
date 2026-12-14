@@ -76,8 +76,12 @@ export class CelebritiesController {
     // an admin approves it.
     @Post('propose')
     @RateLimit(20)
-    propose(@Body() dto: ProposeCelebrityDto, @CurrentViewer() viewer: Viewer) {
-        return this.celebritiesService.propose(dto, viewer.userId);
+    async propose(@Body() dto: ProposeCelebrityDto, @CurrentViewer() viewer: Viewer) {
+        const celebrity = await this.celebritiesService.propose(dto, viewer.userId);
+        if (!celebrity) return null;
+        // A reused row may be someone else's approved proposal: its proposer stays admin-only.
+        const { proposedBy, proposedAt, ...playerView } = celebrity;
+        return playerView;
     }
 
     // Admin-only: validate a proposed celebrity (optionally enrich first).

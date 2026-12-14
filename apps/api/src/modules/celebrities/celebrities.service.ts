@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@/prisma/client';
-import { EXTERNAL_FETCH_TIMEOUT_MS, MAX_PHOTO_BYTES } from '../../common/validation.constants';
+import {
+    EXTERNAL_FETCH_TIMEOUT_MS,
+    MAX_PHOTO_BYTES,
+    MAX_SEARCH_RESULTS,
+} from '../../common/validation.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
     type CelebrityDiedEvent,
@@ -720,6 +724,8 @@ export class CelebritiesService {
                 }),
             },
             include: bettorCountInclude,
+            orderBy: { name: 'asc' },
+            take: MAX_SEARCH_RESULTS,
         });
     }
 
