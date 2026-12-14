@@ -42,3 +42,38 @@ pre-deploy retrouve pnpm. Le rate limiting (plafond global par compte et budgets
 
 SPA Vite (`apps/web`, `vercel.json` réécrit tout vers `index.html`). Variables :
 `VITE_API_URL`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_VAPID_PUBLIC_KEY`.
+
+## CI et déploiement bloqué par les tests
+
+`.github/workflows/ci.yml` a deux jobs : `checks` (lint, build, tests unitaires, e2e API) et
+`web-e2e` (Playwright contre l'instance Clerk **de dev**). Railway et Vercel déploient un push sur
+`main` sans les attendre tant que les deux réglages ci-dessous ne sont pas activés.
+
+### 1. Secrets du job `web-e2e`
+
+Cinq secrets de dépôt (GitHub → Settings → Secrets and variables → Actions), tous de l'instance
+Clerk de dev, jamais de prod : `E2E_CLERK_PUBLISHABLE_KEY` (`pk_test_…`), `E2E_CLERK_SECRET_KEY`
+(`sk_test_…`), `E2E_CLERK_JWT_KEY` (la clé PEM, multi-ligne), `E2E_LOGIN_TEST`, `E2E_PASSWORD_TEST`
+(le compte e2e). Sans eux, le job échoue en nommant le secret manquant.
+
+Depuis la racine du dépôt, cette commande les copie depuis les fichiers locaux sans les afficher
+(elle refuse une clé qui n'est pas de dev) :
+
+```bash
+node -e "const d=require(require.resolve('dotenv',{paths:['apps/web']}));const fs=require('fs');const {spawnSync}=require('child_process');const v={...d.parse(fs.readFileSync('apps/web/.env.local')),...d.parse(fs.readFileSync('apps/web/.env.test.local')),...d.parse(fs.readFileSync('apps/api/.env'))};if(!v.CLERK_SECRET_KEY.startsWith('sk_test_')||!v.VITE_CLERK_PUBLISHABLE_KEY.startsWith('pk_test_'))throw new Error('not the Clerk dev keys');for(const [n,k] of [['E2E_CLERK_PUBLISHABLE_KEY','VITE_CLERK_PUBLISHABLE_KEY'],['E2E_CLERK_SECRET_KEY','CLERK_SECRET_KEY'],['E2E_CLERK_JWT_KEY','CLERK_JWT_KEY'],['E2E_LOGIN_TEST','LOGIN_TEST'],['E2E_PASSWORD_TEST','PASSWORD_TEST']]){const r=spawnSync('gh',['secret','set',n],{input:v[k],stdio:['pipe','inherit','inherit']});if(r.status)process.exit(r.status)}"
+```
+
+### 2. Attendre la CI avant de déployer
+
+À activer **après** un run vert des deux jobs sur `main`, sinon le premier déploiement est sauté :
+
+- **Railway** : service API → Settings → « Wait for CI ». Le déploiement reste en attente pendant
+  les workflows du commit, puis est sauté (la prod garde la version précédente) si l'un échoue. Un
+  déploiement manuel ou un Redeploy passe outre, et un Redeploy peut remettre le réglage à off.
+- **Vercel** : projet → Settings → Deployment Checks → ajouter les checks `checks` et `web-e2e`.
+  Le déploiement de prod est construit mais pas promu sur le domaine tant qu'ils ne sont pas verts ;
+  « Force Promote » reste possible en urgence. La promotion automatique de la prod doit rester
+  activée.
+
+Un run annulé (un nouveau push sur `main` avant la fin du précédent) compte comme un échec : seul
+le dernier commit est déployé.

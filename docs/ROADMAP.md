@@ -26,7 +26,7 @@ Ce fichier porte le programme, pas l'avancement : le détail de ce qui est livr�
 - 🚫 Pari refusé sur une célébrité déjà décédée
 - 🔒 Autorisations de l'API resserrées (identité tirée du JWT, routes inutilisées retirées, lectures réservées aux membres)
 - 🛡️ Audit de sécurité de l'API : champs publics des joueurs, paris par id visible, propositions et Web Push validés, rate limiting, plafonds de pagination, durcissement runtime
-- 🤖 CI GitHub Actions (lint, build, tests unitaires, e2e API)
+- 🤖 CI GitHub Actions (lint, build, tests unitaires, e2e API et Playwright), prête à bloquer les déploiements
 
 _Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes.
 

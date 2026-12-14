@@ -57,9 +57,11 @@ Railway, web on Vercel, **a push on `main` deploys both**.
 - `pnpm lint` / `pnpm format` — Biome (read-only / write).
 - CI (`.github/workflows/ci.yml`, push on `main` + pull requests): install with the frozen lockfile,
   `pnpm lint`, `pnpm build`, shared, web and API unit tests, API e2e against a `postgres:17` service on
-  `127.0.0.1:54322` (the only host `scripts/test-db.cjs` accepts). It informs, it does not gate:
-  Railway and Vercel deploy on a push regardless. Playwright stays local (it needs the Clerk e2e
-  account). Biome also formats YAML (2-space indent): a 4-space workflow fails `pnpm lint`.
+  `127.0.0.1:54322` (the only host `scripts/test-db.cjs` accepts); a second job `web-e2e` runs
+  Playwright with the Clerk **dev** keys and e2e account from the `E2E_*` repository secrets. It
+  gates prod only once Railway "Wait for CI" and Vercel Deployment Checks are on
+  (`apps/api/DEPLOY.md`), so a red CI then means no deploy. Biome also formats YAML (2-space
+  indent): a 4-space workflow fails `pnpm lint`.
 - Integration checks (need `apps/api/.env`, run against the **local** Supabase, mostly read-only):
   `node apps/api/scripts/verify-phase3.mjs`, `verify-auth.mjs`, `verify-storage.mjs`,
   `verify-jobs.mjs`, `verify-wikidata.mjs` (needs `dist/`, i.e. `pnpm --filter necroloto-api build`

@@ -136,8 +136,9 @@ Storage) est détaillée dans la section « Local dev environment » d'[AGENTS.m
 | `pnpm check` | Biome lint + fixes sûrs |
 
 La CI GitHub Actions (`.github/workflows/ci.yml`, sur push `main` et pull requests) rejoue lint,
-build, tests unitaires (shared, web, API) et e2e API. Elle informe sans bloquer le déploiement ; les e2e Playwright
-restent à lancer en local.
+build, tests unitaires (shared, web, API), e2e API et e2e Playwright (instance Clerk de dev, secrets
+`E2E_*`). Elle bloque le déploiement une fois « Wait for CI » (Railway) et Deployment Checks (Vercel)
+activés : voir [`apps/api/DEPLOY.md`](apps/api/DEPLOY.md).
 
 ## Règles de score
 
