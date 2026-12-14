@@ -48,7 +48,7 @@ interface CelebrityFormProps {
     saveError?: boolean;
 }
 
-const YEAR = new Date().getFullYear();
+const YEAR = new Date().getUTCFullYear();
 const MAX_NAME = 60;
 
 /** ISO date string → "YYYY-MM-DD" for a native date input. */

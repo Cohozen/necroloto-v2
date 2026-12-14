@@ -248,7 +248,7 @@ function celebrityPoints(c: Pick<ApiCelebrity, 'birth' | 'death'>): number {
     const birth = new Date(c.birth);
     const death = c.death
         ? new Date(c.death)
-        : new Date(Date.UTC(new Date().getFullYear(), 11, 31));
+        : new Date(Date.UTC(new Date().getUTCFullYear(), 11, 31));
     return calculPointByCelebrity(birth, death);
 }
 

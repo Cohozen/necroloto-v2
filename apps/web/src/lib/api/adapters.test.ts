@@ -421,6 +421,19 @@ describe('toCelebritySummary', () => {
     });
 });
 
+describe('potential points of a living celebrity', () => {
+    it('uses the UTC year of now, not the local one', () => {
+        // 2026-12-31T23:30Z is already 2027 in Europe/Paris. Born 1962-06-15: aged 64 on
+        // 2026-12-31 (4 points) but 65 on 2027-12-31 (3 points).
+        vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+        const item: ApiCelebrityListItem = {
+            ...celebrity({ birth: '1962-06-15T00:00:00.000Z' }),
+            CelebritiesOnBet: [],
+        };
+        expect(toAdminCelebrity(item).points).toBe(4);
+    });
+});
+
 describe('toCelebrityDetail', () => {
     const bettorEntry = (
         betId: string,
