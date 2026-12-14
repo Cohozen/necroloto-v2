@@ -60,9 +60,14 @@ _Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes.
   Prérequis : la phase 1 est poussée en prod, puis le temps que les onglets ouverts et les PWA
   installées se mettent à jour (`forbidNonWhitelisted` renverrait 400 aux anciens clients).
 - TypeScript 7 bloqué tant que `ts-jest` exige `typescript <7`.
-- Couverture de tests à compléter : 18 specs e2e API et 5 Playwright, mais rien sur
-  `NotificationsService`, le scheduler de saison, la détection de décès ni les jobs ; pas de tests
-  unitaires côté web et seulement 4 tests de scoring.
+- Couverture de tests à compléter : couverts aujourd'hui, 18 specs e2e API, 5 Playwright, 95 tests
+  unitaires API (dont notifications, scheduler de saison, détection de décès, jobs), 11 tests de
+  scoring et 61 tests Vitest sur les adaptateurs web. Reste : aucun test de composant côté web.
+- Détection de décès : un seul appel `getEntities` groupé sur Wikidata, donc un échec fait échouer
+  tout le scan quotidien (job `FAILED`) ; à découper en lots tolérants aux erreurs.
+- `celebrityPoints` (`apps/web/src/lib/api/adapters.ts`) prend l'année locale (`new Date().getFullYear()`)
+  alors que le score est en UTC : année potentielle fausse autour du nouvel an hors UTC.
+- `yearsBetween` (`adapters.ts`) duplique `ageInYears` de `@necroloto/shared` : à remplacer.
 - Risques acceptés (connus, pas à coder tant que l'API tourne sur une instance et derrière
   pgBouncer, qui exclut les transactions interactives) :
   - courses sans fuite de données : deux admins qui se rétrogradent ou se retirent au même instant

@@ -130,13 +130,13 @@ Storage) est détaillée dans la section « Local dev environment » d'[AGENTS.m
 |---|---|
 | `pnpm build` | Build de tous les packages (Turbo, ordre des dépendances) |
 | `pnpm dev` | Lance les serveurs de dev (Turbo) |
-| `pnpm test` | Tests |
+| `pnpm test` | Tests unitaires (shared, API, web) |
 | `pnpm lint` | Analyse Biome (lecture seule) |
 | `pnpm format` | Formatage Biome (écriture) |
 | `pnpm check` | Biome lint + fixes sûrs |
 
 La CI GitHub Actions (`.github/workflows/ci.yml`, sur push `main` et pull requests) rejoue lint,
-build, tests unitaires et e2e API. Elle informe sans bloquer le déploiement ; les e2e Playwright
+build, tests unitaires (shared, web, API) et e2e API. Elle informe sans bloquer le déploiement ; les e2e Playwright
 restent à lancer en local.
 
 ## Règles de score

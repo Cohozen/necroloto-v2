@@ -45,6 +45,8 @@ Railway, web on Vercel, **a push on `main` deploys both**.
 - `pnpm --filter necroloto-web dev` — run the web app (Vite, port 5173).
 - `pnpm --filter necroloto-web build` — web build (`tsc -b && vite build`).
 - `pnpm --filter @necroloto/shared test` — scoring unit tests (`node:test`).
+- `pnpm --filter necroloto-web test` — web unit tests (Vitest, `src/**/*.test.ts`, TZ pinned to
+  `Europe/Paris`); the shared tests run under `TZ=Pacific/Auckland` so a UTC→local regression fails.
 - `pnpm --filter necroloto-api test` — API unit tests (Jest, `src/**/*.spec.ts`).
 - `pnpm --filter necroloto-api test:e2e` — API e2e (Jest + supertest, `test/*.e2e-spec.ts`): the
   real `AppModule` on the local test database `necroloto_test` (created and migrated by
@@ -54,7 +56,7 @@ Railway, web on Vercel, **a push on `main` deploys both**.
   signs in with the e2e Clerk account, stops both at the end. `pnpm test:e2e` runs both suites.
 - `pnpm lint` / `pnpm format` — Biome (read-only / write).
 - CI (`.github/workflows/ci.yml`, push on `main` + pull requests): install with the frozen lockfile,
-  `pnpm lint`, `pnpm build`, shared and API unit tests, API e2e against a `postgres:17` service on
+  `pnpm lint`, `pnpm build`, shared, web and API unit tests, API e2e against a `postgres:17` service on
   `127.0.0.1:54322` (the only host `scripts/test-db.cjs` accepts). It informs, it does not gate:
   Railway and Vercel deploy on a push regardless. Playwright stays local (it needs the Clerk e2e
   account). Biome also formats YAML (2-space indent): a 4-space workflow fails `pnpm lint`.

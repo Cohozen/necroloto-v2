@@ -264,6 +264,9 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
   pruned); sends time out after 10 s; logs carry the endpoint origin only. A stored endpoint outside
   the allowlist is dropped at send time. In unit specs mock `push.constants` so the real `web-push`
   send stays offline.
+- Unit specs of `NotificationsService`: `ADMIN_CLERK_IDS` is read at module load, so the spec
+  loads the service inside `jest.isolateModules` and builds it with `new`; errors are asserted by
+  `{ status }`, not `instanceof` (the isolated module has its own exception classes).
 - API (global `ClerkAuthGuard` + `@CurrentUserId()`): `POST /push/subscribe` (upsert by endpoint),
   `DELETE /push/subscribe` (body `{ endpoint }`), `GET /push/vapid-public-key`, `POST /push/test`
   (global admin) → `{ enabled, subscriptions }`.
