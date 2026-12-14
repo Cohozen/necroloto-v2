@@ -344,7 +344,6 @@ export interface ProposeCelebrityPayload {
     /** Set when picked from Wikidata; the API enriches + dedupes on it. */
     wikidataId?: string;
     birth?: string | null;
-    death?: string | null;
     role?: string | null;
     category?: string;
 }

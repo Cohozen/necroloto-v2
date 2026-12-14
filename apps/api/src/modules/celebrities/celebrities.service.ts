@@ -99,7 +99,6 @@ export class CelebritiesService {
                 data: {
                     name: dto.name,
                     birth: dto.birth,
-                    death: dto.death,
                     photo: dto.photo,
                     role: dto.role,
                     category: dto.category,
