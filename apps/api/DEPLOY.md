@@ -11,7 +11,7 @@ pour embarquer `@necroloto/shared`). Config dans `railway.json` :
 - **start** : `node dist/src/main.js`
 
 L'image tourne en utilisateur `node` (non root), avec `COREPACK_HOME=/corepack` pour que le `pnpm exec` du
-pre-deploy retrouve pnpm. Le rate limiting est en mémoire, par instance : il suppose une seule instance.
+pre-deploy retrouve pnpm. Le rate limiting (plafond global par compte et budgets par route) est en mémoire, par instance : il suppose une seule instance.
 
 ### Variables d'environnement
 

@@ -162,7 +162,8 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   and emit after commit; every notification (and its push) goes through
   `NotificationsService.create`/`createMany`. A handler failure never breaks the triggering action.
 - **Abuse bounds**: a new list route takes a bounded `take`/search (`common/*.pipe.ts`), a new
-  outgoing fetch a timeout, a costly route `@RateLimit` (in-memory, single instance); `FRONTEND_ORIGIN`
+  outgoing fetch a timeout, a costly route `@RateLimit` (in-memory, single instance; every account also has a global
+  300 requests/minute budget charged in `ClerkAuthGuard`); `FRONTEND_ORIGIN`
   must stay set on Railway (it feeds CORS and the JWT `azp` check). Skill `necroloto-api`.
 - Global admins live in Clerk (no DB role): admin-targeted notifications read `ADMIN_CLERK_IDS`.
 

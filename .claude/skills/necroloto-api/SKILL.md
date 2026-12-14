@@ -157,10 +157,17 @@ points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved o
   admin (check not race-proof). Invite codes are drawn with `crypto.randomInt` (6 chars from
   `CODE_CHARS`, the web join form accepts only 6), are not settable through the create/update DTOs,
   and `Circle.code` is `@unique`.
-- **Rate limiting**: `@RateLimit(limit, windowMs)` + `RateLimitGuard` (auth module), in-memory fixed
-  window per Clerk id and route, 429 beyond. Applied to `GET /circle/code/:code`, `POST /membership`,
+- **Rate limiting**: in-memory fixed windows per Clerk id, 429 beyond, single instance only. Two layers:
+  a global budget `GLOBAL_RATE_LIMIT` (300 requests a minute across all routes) charged by
+  `ClerkAuthGuard` through `consumeRateLimit` (`auth/guards/rate-limit.guard.ts`) right after the token
+  check and before the user DB lookup, so an account over budget costs no DB read; anonymous calls to
+  `@Public()` routes are not counted (a token there is not verified). Then per-route budgets:
+  `@RateLimit(limit, windowMs)` only sets metadata, enforced by `RateLimitGuard`, a global `APP_GUARD`
+  registered after `ClerkAuthGuard` in `AuthModule`. Applied to `GET /circle/code/:code`, `POST /membership`,
   `POST /celebrities/propose`, `GET /celebrities/wikidata/search`, `POST /push/subscribe`,
-  `POST /users`. Single instance only: use Redis if the API runs on several.
+  `POST /users`. Use Redis if the API runs on several instances. The e2e fake guard overrides only
+  `verifyClaims`, so the global budget applies in e2e: more than 300 requests with one Clerk id in a
+  minute gets a 429.
 - **Bounds**: list routes take their paging through `common/bounded-int.pipe.ts` (catalogue
   `take` ≤ 100, `skip` ≥ 0, admin list ≤ 100, deaths feed ≤ 50, jobs ≤ 100) and search strings
   through `common/search-query.pipe.ts` (≤ 150 chars, a repeated param is a 400); `POST

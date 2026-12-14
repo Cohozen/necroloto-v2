@@ -72,6 +72,7 @@ non câblé côté web.
     instances ;
   - le téléchargement Commons est mis en mémoire avant le contrôle de taille quand `Content-Length`
     manque, et une photo uploadée garde le mimetype déclaré par le client ;
-  - pnpm 11.6.0 visé par des avis de sécurité ;
+  - `pnpm audit` : `effect` (haute, via la CLI Prisma qui lit notre `prisma.config.ts`, corrigé avec
+    Prisma 8) et glob/minimatch (outillage de dev seulement : Jest, Nest CLI), hors de portée des joueurs ;
   - un non-membre qui ouvre un cercle public voit un classement vide et un bouton « Inviter » sans
     code.
