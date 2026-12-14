@@ -23,6 +23,13 @@ describe('Global auth guard', () => {
         await request(app.getHttpServer()).get('/').expect(200);
     });
 
+    it('sends security headers and hides the framework', async () => {
+        const response = await request(app.getHttpServer()).get('/').expect(200);
+
+        expect(response.headers['x-content-type-options']).toBe('nosniff');
+        expect(response.headers['x-powered-by']).toBeUndefined();
+    });
+
     it('refuses any other route without a token', async () => {
         await request(app.getHttpServer()).get('/notifications').expect(401);
     });

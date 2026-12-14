@@ -6,6 +6,7 @@ import {
     UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { frontendOrigins } from '../../../common/frontend-origins';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { AuthenticatedRequest, ClerkClaims } from '../auth.types';
 import { claimsHaveAdmin } from '../clerk-claims';
@@ -53,7 +54,12 @@ export class ClerkAuthGuard implements CanActivate {
         const [type, token] = String(request.headers.authorization ?? '').split(' ');
         if (type !== 'Bearer' || !token) throw new UnauthorizedException();
         try {
-            return await verifyToken(token, { jwtKey: process.env.CLERK_JWT_KEY });
+            const authorizedParties = frontendOrigins();
+            return await verifyToken(token, {
+                jwtKey: process.env.CLERK_JWT_KEY,
+                // A token minted for another app of the same Clerk instance is refused.
+                ...(authorizedParties.length > 0 && { authorizedParties }),
+            });
         } catch {
             throw new UnauthorizedException();
         }

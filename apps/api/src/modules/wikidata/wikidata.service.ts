@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { EXTERNAL_FETCH_TIMEOUT_MS } from '../../common/validation.constants';
 
 export interface WikidataSummary {
     /** Wikidata entity id, e.g. "Q42". */
@@ -186,6 +187,7 @@ export class WikidataService {
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
             const res = await fetch(url, {
                 headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
+                signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
             });
             if (res.ok) return res.json();
 

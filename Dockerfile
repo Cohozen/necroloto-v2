@@ -7,6 +7,9 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 ENV PNPM_HOME=/pnpm
 ENV PATH=/pnpm:$PATH
+# Outside root's home, so the non-root runtime user still finds the pnpm that
+# corepack fetched at build time (Railway's pre-deploy runs `pnpm exec`).
+ENV COREPACK_HOME=/corepack
 RUN corepack enable
 WORKDIR /app
 
@@ -23,5 +26,7 @@ RUN pnpm build
 
 # Railway injects PORT at runtime; the app reads process.env.PORT.
 WORKDIR /app/apps/api
+# Run as the image's unprivileged user: the app only reads its files.
+USER node
 EXPOSE 3000
 CMD ["node", "dist/src/main.js"]

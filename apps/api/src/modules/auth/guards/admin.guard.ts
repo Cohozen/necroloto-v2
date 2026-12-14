@@ -1,5 +1,11 @@
 import { createClerkClient } from '@clerk/backend';
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+    CanActivate,
+    ExecutionContext,
+    ForbiddenException,
+    Injectable,
+    Logger,
+} from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth.types';
 
 /**
@@ -16,6 +22,8 @@ import type { AuthenticatedRequest } from '../auth.types';
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
+    private readonly logger = new Logger('AdminGuard');
+
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const { viewer } = context.switchToHttp().getRequest<AuthenticatedRequest>();
         if (viewer.hasAdminClaim) return true;
@@ -27,8 +35,9 @@ export class AdminGuard implements CanActivate {
                 const user = await clerk.users.getUser(viewer.clerkId);
                 const roles = (user.publicMetadata?.roles ?? []) as unknown;
                 if (Array.isArray(roles) && roles.includes('admin')) return true;
-            } catch {
-                // fall through to forbidden
+            } catch (error) {
+                // Refused either way; logged so a Clerk outage is not mistaken for a missing role.
+                this.logger.warn(`Clerk role lookup failed: ${(error as Error).message}`);
             }
         }
 

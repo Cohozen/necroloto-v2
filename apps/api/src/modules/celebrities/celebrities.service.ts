@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@/prisma/client';
+import { EXTERNAL_FETCH_TIMEOUT_MS, MAX_PHOTO_BYTES } from '../../common/validation.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
     type CelebrityDiedEvent,
@@ -656,10 +657,17 @@ export class CelebritiesService {
         const commonsUrl = this.wikidata.photoUrl(filename);
         if (!this.storage.enabled) return commonsUrl;
         try {
-            const res = await fetch(commonsUrl, { redirect: 'follow' });
+            const res = await fetch(commonsUrl, {
+                redirect: 'follow',
+                signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
+            });
             if (!res.ok) return commonsUrl;
+            // Re-host raster images only, within the upload size limit.
+            const mimetype = res.headers.get('content-type') ?? '';
+            if (!/^image\/(jpeg|png|webp|gif)$/.test(mimetype)) return commonsUrl;
+            if (Number(res.headers.get('content-length') ?? 0) > MAX_PHOTO_BYTES) return commonsUrl;
             const buffer = Buffer.from(await res.arrayBuffer());
-            const mimetype = res.headers.get('content-type') ?? 'image/jpeg';
+            if (buffer.length > MAX_PHOTO_BYTES) return commonsUrl;
             return await this.storage.uploadCelebrityPhoto(celebrityId, {
                 buffer,
                 mimetype,

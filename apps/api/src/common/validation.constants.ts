@@ -12,3 +12,9 @@ export const WIKIDATA_ID_PATTERN = /^Q[1-9]\d*$/;
  * player who sees the avatar (a tracking pixel on someone else's server).
  */
 export const CLERK_IMAGE_URL_PATTERN = /^https:\/\/img\.clerk\.com\//;
+
+/** An outgoing call (Wikidata, Commons) that has not answered by then is abandoned. */
+export const EXTERNAL_FETCH_TIMEOUT_MS = 15_000;
+
+/** Largest celebrity photo stored, uploaded by an admin or copied from Commons. */
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;

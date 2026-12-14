@@ -67,6 +67,22 @@ describe('ClerkAuthGuard', () => {
         });
     });
 
+    it('checks the token was minted for one of FRONTEND_ORIGIN', async () => {
+        process.env.FRONTEND_ORIGIN = 'https://app.example, https://www.app.example';
+        verifyTokenMock.mockResolvedValue({ sub: 'clerk_alice' } as never);
+        findUnique.mockResolvedValue(null);
+
+        await guard.canActivate(contextFor({ headers: { authorization: 'Bearer good' } }));
+
+        expect(verifyTokenMock).toHaveBeenCalledWith(
+            'good',
+            expect.objectContaining({
+                authorizedParties: ['https://app.example', 'https://www.app.example'],
+            }),
+        );
+        delete process.env.FRONTEND_ORIGIN;
+    });
+
     it('lets a @Public() route through without a token', async () => {
         jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(true);
 

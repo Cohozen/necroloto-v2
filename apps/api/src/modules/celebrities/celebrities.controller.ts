@@ -9,6 +9,7 @@ import {
     Param,
     ParseFilePipe,
     ParseIntPipe,
+    ParseUUIDPipe,
     Patch,
     Post,
     Query,
@@ -19,7 +20,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { BoundedIntPipe } from '../../common/bounded-int.pipe';
 import { SearchQueryPipe } from '../../common/search-query.pipe';
-import { MAX_SEARCH_LENGTH } from '../../common/validation.constants';
+import { MAX_PHOTO_BYTES, MAX_SEARCH_LENGTH } from '../../common/validation.constants';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
 import { RateLimit } from '../auth/decorators/rate-limit.decorator';
@@ -45,14 +46,16 @@ export class CelebritiesController {
     // Admin-only: upload/replace a celebrity photo (multipart field "file").
     @Post(':id/photo')
     @UseGuards(AdminGuard)
-    @UseInterceptors(FileInterceptor('file'))
+    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PHOTO_BYTES } }))
     async uploadPhoto(
-        @Param('id') id: string,
+        // The id becomes a Storage path: only a real celebrity id may reach it.
+        @Param('id', ParseUUIDPipe) id: string,
         @UploadedFile(
             new ParseFilePipe({
                 validators: [
-                    new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 }),
-                    new FileTypeValidator({ fileType: /^image\// }),
+                    new MaxFileSizeValidator({ maxSize: MAX_PHOTO_BYTES }),
+                    // Raster formats only: an SVG served from the bucket can carry script.
+                    new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp|gif)$/ }),
                 ],
             }),
         )

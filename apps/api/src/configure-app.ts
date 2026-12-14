@@ -19,4 +19,6 @@ export function configureApp(app: INestApplication): void {
         }),
     );
     app.useGlobalFilters(new AllExceptionsFilter());
+    // helmet-equivalent headers (nosniff, HSTS, frame-ancestors…), no X-Powered-By.
+    app.useSecurityHeaders();
 }
