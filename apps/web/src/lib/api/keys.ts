@@ -3,7 +3,8 @@ import type { CelebrityFilterValues, SortByRank } from './types';
 /** Centralized TanStack Query keys. */
 export const queryKeys = {
     users: {
-        byClerk: (clerkId: string) => ['users', 'clerk', clerkId] as const,
+        /** Keyed by Clerk id so a sign-in as another account never reads the previous row. */
+        me: (clerkId: string) => ['users', 'me', clerkId] as const,
     },
     circles: {
         summary: (userId: string, year: number) => ['circles', 'summary', userId, year] as const,

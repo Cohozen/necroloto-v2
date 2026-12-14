@@ -29,7 +29,7 @@ function JoinCircle() {
     const handleJoin = () => {
         if (!canSubmit || !user) return;
         joinCircle.mutate(
-            { code, userId: user.id },
+            { code },
             {
                 onSuccess: (circle) => {
                     navigate({ to: '/circles/$id', params: { id: circle.id } });

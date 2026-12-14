@@ -269,7 +269,6 @@ export interface DeathFeedEntryDto {
 // --- Request payloads ---
 
 export interface CreateUserPayload {
-    clerkId: string;
     email?: string;
     image?: string;
     username?: string;
@@ -287,12 +286,9 @@ export interface CreateCirclePayload {
     betsVisible?: boolean;
     /** Most celebrities a bet of the circle may list (API default 50). */
     maxBetCelebrities?: number;
-    /** Clerk-resolved creator user id; the API adds the ADMIN membership. */
-    creatorUserId: string;
 }
 
 export interface CreateMembershipPayload {
-    userId: string;
     circleId: string;
     code: string;
 }
@@ -317,7 +313,6 @@ export interface UpdateMemberRolePayload {
 }
 
 export interface CreateBetPayload {
-    userId: string;
     year: number;
     circleId: string;
     celebrityIds?: string[];

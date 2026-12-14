@@ -44,23 +44,17 @@ function Catalogue() {
     }
 
     return (
-        <DraftScreen
-            userId={user.id}
-            year={year}
-            bets={betsQuery.data ?? []}
-            circles={summariesQuery.data ?? []}
-        />
+        <DraftScreen year={year} bets={betsQuery.data ?? []} circles={summariesQuery.data ?? []} />
     );
 }
 
 interface DraftScreenProps {
-    userId: string;
     year: number;
     bets: ApiBet[];
     circles: CircleSummaryDto[];
 }
 
-function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
+function DraftScreen({ year, bets, circles }: DraftScreenProps) {
     const createBet = useCreateBet();
     const replaceBet = useReplaceBetCelebrities();
 
@@ -195,7 +189,7 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
         if (bet) {
             replaceBet.mutate({ betId: bet.id, celebrities: ids }, handlers);
         } else {
-            createBet.mutate({ userId, year, circleId, celebrityIds: ids }, handlers);
+            createBet.mutate({ year, circleId, celebrityIds: ids }, handlers);
         }
     };
 

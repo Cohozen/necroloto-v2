@@ -51,11 +51,11 @@ export const CURRENT_YEAR = new Date().getFullYear();
 
 // --- Users ---
 
-export function useUserByClerkId(clerkId: string | undefined) {
+export function useMe(clerkId: string | undefined) {
     const api = useApiClient();
     return useQuery({
-        queryKey: clerkId ? queryKeys.users.byClerk(clerkId) : ['users', 'clerk', 'none'],
-        queryFn: () => api.get<ApiUser | null>(`/users/clerk/${clerkId}`),
+        queryKey: clerkId ? queryKeys.users.me(clerkId) : ['users', 'me', 'none'],
+        queryFn: () => api.get<ApiUser | null>('/users/me'),
         enabled: !!clerkId,
     });
 }
@@ -74,7 +74,7 @@ export function useUpdateUser() {
         }: { id: string; clerkId: string } & UpdateUserPayload) =>
             api.patch<ApiUser>(`/users/${id}`, payload),
         onSuccess: (updated, { clerkId }) => {
-            qc.setQueryData(queryKeys.users.byClerk(clerkId), updated);
+            qc.setQueryData(queryKeys.users.me(clerkId), updated);
         },
     });
 }
@@ -180,10 +180,10 @@ export function useJoinCircleByCode() {
     const api = useApiClient();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async ({ code, userId }: { code: string; userId: string }) => {
+        mutationFn: async ({ code }: { code: string }) => {
             const circle = await api.get<ApiCircle | null>(`/circle/code/${code}`);
             if (!circle) throw new Error('Aucun cercle ne correspond à ce code.');
-            const payload: CreateMembershipPayload = { userId, circleId: circle.id, code };
+            const payload: CreateMembershipPayload = { circleId: circle.id, code };
             await api.post<ApiMembership>('/membership', payload);
             return circle;
         },

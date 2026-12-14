@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { useApiClient } from '@/lib/api/context';
 import { CurrentUserContext } from '@/lib/api/currentUser';
 import { describeApiError } from '@/lib/api/errors';
-import { useUserByClerkId } from '@/lib/api/queries';
+import { queryKeys } from '@/lib/api/keys';
+import { useMe } from '@/lib/api/queries';
 import type { ApiUser, CreateUserPayload } from '@/lib/api/types';
 import { isClerkConfigured } from '@/lib/auth/clerk';
 
@@ -32,12 +33,12 @@ function ClerkCurrentUserProvider({ children }: { children: ReactNode }) {
     const { userId: clerkId } = useAuth();
     const { user: clerkUser } = useUser();
 
-    const userQuery = useUserByClerkId(clerkId ?? undefined);
+    const userQuery = useMe(clerkId ?? undefined);
 
     const provision = useMutation({
         mutationFn: (payload: CreateUserPayload) => api.post<ApiUser>('/users', payload),
         onSuccess: (created) => {
-            if (clerkId) qc.setQueryData(['users', 'clerk', clerkId], created);
+            if (clerkId) qc.setQueryData(queryKeys.users.me(clerkId), created);
         },
         // The app can't go on without its User row: the toast stays until the player
         // retries, which resets the mutation so the effect below provisions again.
@@ -65,7 +66,6 @@ function ClerkCurrentUserProvider({ children }: { children: ReactNode }) {
             return;
         }
         provision.mutate({
-            clerkId,
             email: clerkUser?.primaryEmailAddress?.emailAddress,
             image: clerkUser?.imageUrl,
             username: clerkUser?.username ?? undefined,

@@ -115,7 +115,7 @@ test.describe('API failures are shown, not hidden', () => {
             async (route) => {
                 const request = route.request();
                 const path = new URL(request.url()).pathname;
-                if (request.method() === 'GET' && path.startsWith('/users/clerk/')) {
+                if (request.method() === 'GET' && path === '/users/me') {
                     await route.fulfill({ status: 200, contentType: 'application/json', body: '' });
                     return;
                 }

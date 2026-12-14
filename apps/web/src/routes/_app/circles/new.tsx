@@ -62,7 +62,6 @@ function CreateCircle() {
                 allowEdit: betsOpen ? false : allowEdit,
                 betsVisible,
                 maxBetCelebrities: betLimit,
-                creatorUserId: user.id,
             },
             {
                 onSuccess: (circle) => {
