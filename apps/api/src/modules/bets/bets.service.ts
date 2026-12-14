@@ -34,8 +34,9 @@ export class BetsService {
      *  - `betting`      → always allowed (the window IS the betting time);
      *  - `season-open`  → allowed only via the circle "rallonge" flag
      *                     (`allowNewBet` for a new bet, `allowEdit` for an edit);
-     *  - `before`/`closed` → forbidden;
-     *  - `none` (no season) → V1 compat: the circle flag is the only gate.
+     *  - `before`/`closed`/`none` → forbidden. A year without a Season row has no
+     *    betting window: a bet written for it (a past year, say) could list
+     *    celebrities whose death in that year is already known.
      * A bet without a circle has no flags → the phase alone decides.
      */
     private async assertCanBet(
@@ -52,13 +53,12 @@ export class BetsService {
         switch (phase) {
             case 'betting':
                 return;
-            case 'none':
             case 'season-open':
                 if (!allowedByFlag) {
                     throw new ForbiddenException(mode === 'create' ? newBetMsg : editMsg);
                 }
                 return;
-            default: // 'before' | 'closed'
+            default: // 'before' | 'closed' | 'none'
                 throw new ForbiddenException(windowMsg);
         }
     }

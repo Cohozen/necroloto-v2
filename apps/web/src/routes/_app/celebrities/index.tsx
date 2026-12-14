@@ -106,7 +106,7 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
     // Lock follows the season phase: during the betting window everyone edits
     // freely; once the season is open it needs the circle "rallonge" flag
     // (allowEdit to finish an existing bet, allowNewBet to start one); before /
-    // after the season it is locked. No season → the flag is the only gate (V1).
+    // after the season, or for a year without a season, it is locked.
     const phase = selectedCircle?.seasonPhase;
     const flagOpen = bet ? selectedCircle?.allowEdit : selectedCircle?.allowNewBet;
     const { locked, lockMessage } = useMemo(() => {
@@ -121,7 +121,12 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
                 };
             case 'closed':
                 return { locked: true, lockMessage: '🔒 Les paris sont fermés pour cette saison.' };
-            default: // 'season-open' | 'none'
+            case 'none':
+                return {
+                    locked: true,
+                    lockMessage: '🔒 Les paris ne sont pas ouverts pour cette saison.',
+                };
+            default: // 'season-open'
                 if (flagOpen) return { locked: false, lockMessage: '' };
                 return {
                     locked: true,

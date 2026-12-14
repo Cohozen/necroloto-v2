@@ -89,12 +89,13 @@ export function createBet(
     user: { id: string },
     circle: { id: string },
     celebrities: { id: string }[],
+    year = new Date().getUTCFullYear(),
 ) {
     return prisma.bet.create({
         data: {
             userId: user.id,
             circleId: circle.id,
-            year: new Date().getUTCFullYear(),
+            year,
             CelebritiesOnBet: {
                 create: celebrities.map((celebrity) => ({ celebrityId: celebrity.id })),
             },

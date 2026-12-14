@@ -19,8 +19,8 @@ interface SeasonWindow {
 /**
  * Lifecycle phase of a season at "now". Betting happens *before* the season
  * opens (paris ~1 month ahead), so the phases are not the naive date order.
- * `none` means no season row exists for the year → V1 compat (the per-circle
- * flags remain the only gate).
+ * `none` means no season row exists for the year: no betting window, so bet
+ * writes are refused (`BetsService.assertCanBet`).
  */
 export type SeasonPhase = 'none' | 'before' | 'betting' | 'season-open' | 'closed';
 
@@ -71,12 +71,11 @@ export class SeasonsService {
 
     /**
      * Whether betting is currently open for a given year's season window.
-     * Returns true when no season is configured for that year (compat): the
-     * per-circle flags then remain the only gate.
+     * False when no season is configured for that year: bet writes are refused.
      */
     async isBettingOpen(year: number): Promise<boolean> {
         const season = await this.findByYear(year);
-        if (!season) return true;
+        if (!season) return false;
         const now = Date.now();
         return now >= season.betStartDate.getTime() && now <= season.betEndDate.getTime();
     }

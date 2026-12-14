@@ -1,4 +1,4 @@
-import { IsArray, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsInt, IsOptional, IsString } from 'class-validator';
 
 export class CreateBetDto {
     @IsString()
@@ -8,7 +8,7 @@ export class CreateBetDto {
     @IsString()
     circleId?: string;
 
-    @IsNumber()
+    @IsInt()
     year: number;
 
     @IsOptional()
