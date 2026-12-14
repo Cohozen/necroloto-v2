@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { appendFilterParams } from '@/lib/celebrities/facets';
 import { useApiClient } from './context';
 import { useCurrentUser } from './currentUser';
+import { toastApiError } from './errors';
 import { queryKeys } from './keys';
 import type {
     AdminCelebrityPage,
@@ -145,6 +146,8 @@ export function useLeaveCircle() {
     });
 }
 
+const MEMBER_ACTION_FALLBACK = 'Action impossible. Réessayez plus tard.';
+
 export function useRemoveMember(circleId: string) {
     const api = useApiClient();
     const qc = useQueryClient();
@@ -154,6 +157,8 @@ export function useRemoveMember(circleId: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['circles'] });
         },
+        // Here rather than on `mutate`: it still fires if the page unmounts meanwhile.
+        onError: (error) => toastApiError(error, MEMBER_ACTION_FALLBACK),
     });
 }
 
@@ -166,6 +171,7 @@ export function useUpdateMemberRole(circleId: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['circles'] });
         },
+        onError: (error) => toastApiError(error, MEMBER_ACTION_FALLBACK),
     });
 }
 
