@@ -53,6 +53,11 @@ Railway, web on Vercel, **a push on `main` deploys both**.
   the reseeded test database (`start:e2e`, built into `dist-e2e/`) and Vite on ports 3100 / 5174,
   signs in with the e2e Clerk account, stops both at the end. `pnpm test:e2e` runs both suites.
 - `pnpm lint` / `pnpm format` — Biome (read-only / write).
+- CI (`.github/workflows/ci.yml`, push on `main` + pull requests): install with the frozen lockfile,
+  `pnpm lint`, `pnpm build`, shared and API unit tests, API e2e against a `postgres:17` service on
+  `127.0.0.1:54322` (the only host `scripts/test-db.cjs` accepts). It informs, it does not gate:
+  Railway and Vercel deploy on a push regardless. Playwright stays local (it needs the Clerk e2e
+  account). Biome also formats YAML (2-space indent): a 4-space workflow fails `pnpm lint`.
 - Integration checks (need `apps/api/.env`, run against the **local** Supabase, mostly read-only):
   `node apps/api/scripts/verify-phase3.mjs`, `verify-auth.mjs`, `verify-storage.mjs`,
   `verify-jobs.mjs` (needs `dist/`, i.e. `pnpm --filter necroloto-api build` first).

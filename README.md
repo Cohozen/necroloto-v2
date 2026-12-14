@@ -135,6 +135,10 @@ Storage) est détaillée dans la section « Local dev environment » d'[AGENTS.m
 | `pnpm format` | Formatage Biome (écriture) |
 | `pnpm check` | Biome lint + fixes sûrs |
 
+La CI GitHub Actions (`.github/workflows/ci.yml`, sur push `main` et pull requests) rejoue lint,
+build, tests unitaires et e2e API. Elle informe sans bloquer le déploiement ; les e2e Playwright
+restent à lancer en local.
+
 ## Règles de score
 
 `points = f(âge au décès)` : ≥85 → 1, ≥75 → 2, ≥65 → 3, ≥55 → 4, sinon 5.
