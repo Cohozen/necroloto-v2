@@ -1,6 +1,6 @@
 import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
-import { MAX_NAME_LENGTH } from '../../../common/validation.constants';
 import { CircleStatus, CircleVisibility } from '@/prisma/enums';
+import { MAX_NAME_LENGTH } from '../../../common/validation.constants';
 
 export class UpdateCircleDto {
     @IsOptional()
