@@ -27,10 +27,18 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
   `@clerk/testing`'s `clerkSetup`). ⚠️ `signInAsTestUser` waits for `window.Clerk` before
   `clerk.signIn`: on a cold Vite start it appears after `@clerk/testing` starts polling it.
   Specs that need a given season state use the seed helpers of `apps/api/scripts/test-db.cjs`
-  (`setWebSeasonPresent`, `joinWebCircleAsE2eUser`; e.g. `bet-lock.spec.ts`: the draft is locked
+  (`setWebSeasonPresent`, `joinWebCircleAsE2eUser`, `addWebCircleMember` — call it after
+  `makeE2eUserWebCircleAdmin`; `resetWebMemberships` deletes that member, since the other helpers
+  assume the e2e account is the only non-owner user; e.g. `bet-lock.spec.ts`: the draft is locked
   when the year has no `Season` row). Other players come typed as `ApiPublicUser` (no email, no
   `clerkId`) in `types.ts`; the bet limit constants and helpers live in `src/lib/circles/betLimit.ts`.
-  The browser preview (`.claude/launch.json` → `web`) stays for a visual pass.
+  `e2e/api-errors.spec.ts` fakes API failures with `page.route`. ⚠️ The landing redirects a
+  signed-in visitor to `/dashboard` in the same document: a `page.goto` right after sign-in reloads
+  the app (and re-runs provisioning).
+  The browser preview (`.claude/launch.json` → `web`, plus `api` = `start:dev` on port 3000) stays
+  for a visual pass. ⚠️ Patching `window.fetch` right after a full `navigate` can leave the app on
+  the loading gate for a few seconds: patch once the page is loaded. With the pane hidden, long
+  awaits in `javascript_tool` time out (throttled timers): split into short calls.
 
 ## Design system
 
@@ -71,8 +79,18 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
   `GET /celebrities/admin/list`, `DELETE /celebrities/bulk`, `POST /jobs/bulk-enrich`,
   `GET /seasons`, `GET /seasons/active`. Simpler ones (dashboard score band, profile stats) are
   composed client-side.
-- Mutations surface the API message verbatim through sonner toasts (`Toaster` mounted in
-  `routes/__root.tsx`).
+- Errors are never hidden. `errors.ts`: `describeApiError(error, fallback)` returns the API
+  message for a 4xx, else the fallback; `toastApiError` toasts it. `lib/query.ts` has a global
+  `QueryCache.onError` that toasts every failed query (toast id = query hash). Mutations get **no**
+  global toast: each one handles its own error (sonner toasts, `Toaster` mounted in
+  `routes/__root.tsx`); put `onError` on the `useMutation` hook, not on `mutate`, when it must fire
+  after an unmount. `useRemoveMember` / `useUpdateMemberRole` toast the API reason (e.g. last admin).
+- Screens loading one row (celebrity fiche, circle members/settings, admin celebrity/season): with
+  no data, show the error text if `isError`, the loader if `isPending`, else "introuvable" (the API
+  answers `null` for a missing row). Use `isPending`, not `isLoading`, so a paused offline query
+  doesn't read as "introuvable". Cached data stays mounted when a refetch fails.
+- `CurrentUserProvider` does not retry a failed provisioning `POST /users`: a persistent toast
+  offers "Réessayer", which resets the mutation.
 
 ## Season year
 

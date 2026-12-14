@@ -184,6 +184,8 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   `border-line`…), no raw Tailwind colors or hex.
 - **API access only through `src/lib/api/`**: hand-written DTOs in `types.ts` (no Swagger),
   `queryKeys` in `keys.ts`, hooks in `queries.ts`, `Api*→UI` adapters in `adapters.ts`.
+- **A failure is never rendered as empty or "introuvable"**: failed queries are toasted globally
+  (`lib/query.ts`), a new mutation handles its own error (skill `necroloto-web`).
 - **Loading states** use the brand loaders (`PageLoader`, `SectionLoader`, content-shaped
   skeletons), never a bare "Chargement…" text.
 - `routeTree.gen.ts` is generated (tracked, Biome-ignored): never edit it by hand.
