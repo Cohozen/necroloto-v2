@@ -28,8 +28,7 @@ Ce fichier porte le programme, pas l'avancement : le détail de ce qui est livr�
 - 🛡️ Audit de sécurité de l'API : champs publics des joueurs, paris par id visible, propositions et Web Push validés, rate limiting, plafonds de pagination, durcissement runtime
 - 🤖 CI GitHub Actions (lint, build, tests unitaires, e2e API)
 
-_Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes ; upload de photo
-non câblé côté web.
+_Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes.
 
 ## 🎯 Backlog priorisable
 
@@ -47,6 +46,8 @@ non câblé côté web.
   plus loin.
 - 🌍 **Classement global inter-cercles** — au-delà du leaderboard par cercle, mais **uniquement
   sur les cercles publics**.
+- 🧭 **Cercle vu par un non-membre** — un cercle ouvert sans en être membre affiche un classement
+  vide et un bouton « Inviter » sans code : proposer de rejoindre, ou refuser l'accès.
 - 🔁 **Jobs persistants** — migrer vers BullMQ/Redis si le volume l'exige (un job `RUNNING` est
   perdu au redéploiement, réconcilié en `FAILED` au boot).
 
@@ -58,23 +59,13 @@ non câblé côté web.
 - Couverture de tests à compléter : 17 specs e2e API et 5 Playwright, mais rien sur
   `NotificationsService`, le scheduler de saison, la détection de décès ni les jobs ; pas de tests
   unitaires côté web et seulement 4 tests de scoring.
-- Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,
-  `db-inventory.mjs`) et `NEON_DATABASE_URL` dans `.env.example` : à retirer.
-- Sécurité de l'API, restes à traiter :
-  - courses à faible risque, sans fuite de données (corriger demande des transactions
-    interactives, évitées à cause de pgBouncer) :
-    - deux admins qui se rétrogradent ou se retirent au même instant peuvent laisser un cercle
-      sans admin ;
-    - deux cercles créés au même instant peuvent tirer le même code (≈ 1 sur un milliard) : 500 sur
-      l'un des deux ;
-    - une célébrité rejetée pendant l'enregistrement d'un pari peut y rester ;
-    - un échec juste après l'ajout d'un appareil push peut laisser 11 abonnements au lieu de 10 ;
-  - `FRONTEND_ORIGIN` vide en prod désactive le contrôle `azp` : il doit rester renseigné sur Railway ;
-  - le rate limiting est en mémoire, par instance : passer à Redis si l'API passe à plusieurs
-    instances ;
-  - le téléchargement Commons est mis en mémoire avant le contrôle de taille quand `Content-Length`
-    manque, et une photo uploadée garde le mimetype déclaré par le client ;
-  - `pnpm audit` : `effect` (haute, via la CLI Prisma qui lit notre `prisma.config.ts`, corrigé avec
-    Prisma 8) et glob/minimatch (outillage de dev seulement : Jest, Nest CLI), hors de portée des joueurs ;
-  - un non-membre qui ouvre un cercle public voit un classement vide et un bouton « Inviter » sans
-    code.
+- Risques acceptés (connus, pas à coder tant que l'API tourne sur une instance et derrière
+  pgBouncer, qui exclut les transactions interactives) :
+  - courses sans fuite de données : deux admins qui se rétrogradent ou se retirent au même instant
+    peuvent laisser un cercle sans admin ; deux cercles créés au même instant peuvent tirer le même
+    code (≈ 1 sur un milliard, 500 sur l'un des deux) ; une célébrité rejetée pendant
+    l'enregistrement d'un pari peut y rester ; un échec juste après l'ajout d'un appareil push peut
+    laisser 11 abonnements au lieu de 10 ;
+  - le rate limiting est en mémoire, par instance (Redis si l'API passe à plusieurs instances) ;
+  - le téléchargement Commons (enrichissement admin, ou proposition Wikidata d'un joueur, limitée
+    en débit) est mis en mémoire avant le contrôle de taille quand `Content-Length` manque.
