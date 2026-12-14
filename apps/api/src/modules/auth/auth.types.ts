@@ -25,3 +25,9 @@ export interface AuthenticatedRequest {
     user: ClerkClaims;
     viewer: Viewer;
 }
+
+/** Per-caller request budget of a route, read by `RateLimitGuard`. */
+export interface RateLimitOptions {
+    limit: number;
+    windowMs: number;
+}

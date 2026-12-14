@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Post, UseGuards } from '@nestjs/common';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
+import { RateLimit } from '../auth/decorators/rate-limit.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { SubscribeDto, UnsubscribeDto } from './dto/subscribe.dto';
 import { PushService } from './push.service';
@@ -16,6 +17,7 @@ export class PushController {
     }
 
     @Post('subscribe')
+    @RateLimit(20)
     @HttpCode(204)
     subscribe(
         @Body() dto: SubscribeDto,

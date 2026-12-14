@@ -39,4 +39,12 @@ describe('List bounds', () => {
     it('serves the default catalogue page', async () => {
         await getAs('/celebrities/catalogue').expect(200);
     });
+
+    it('slows down invite code guessing with 429', async () => {
+        for (let attempt = 0; attempt < 20; attempt += 1) {
+            await getAs(`/circle/code/GUESS${attempt}`).expect(200);
+        }
+
+        await getAs('/circle/code/GUESS20').expect(429);
+    });
 });

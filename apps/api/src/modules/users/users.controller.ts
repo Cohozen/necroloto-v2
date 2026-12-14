@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
+import { RateLimit } from '../auth/decorators/rate-limit.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
@@ -12,6 +13,7 @@ export class UsersController {
     constructor(private readonly usersService: UsersService) {}
 
     @Post()
+    @RateLimit(20)
     create(@Body() createUserDto: CreateUserDto, @CurrentViewer() viewer: Viewer) {
         return this.usersService.create(createUserDto, viewer.clerkId);
     }

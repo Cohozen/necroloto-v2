@@ -14,6 +14,7 @@ import { SearchQueryPipe } from '../../common/search-query.pipe';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
+import { RateLimit } from '../auth/decorators/rate-limit.decorator';
 import { CircleAdminGuard } from '../auth/guards/circle-admin.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import { CircleService } from './circle.service';
@@ -45,7 +46,9 @@ export class CircleController {
         return this.circleService.findOne(id, viewer.userId);
     }
 
+    // Invite codes are the only secret of a private circle: slow down guessing.
     @Get('code/:code')
+    @RateLimit(20)
     findByCode(@Param('code') code: string) {
         return this.circleService.findByCode(code);
     }

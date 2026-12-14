@@ -22,6 +22,7 @@ import { SearchQueryPipe } from '../../common/search-query.pipe';
 import { MAX_SEARCH_LENGTH } from '../../common/validation.constants';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
+import { RateLimit } from '../auth/decorators/rate-limit.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import { StorageService } from '../storage/storage.service';
@@ -71,6 +72,7 @@ export class CelebritiesController {
     // draft. The entry is created PENDING (visible only to the proposer) until
     // an admin approves it.
     @Post('propose')
+    @RateLimit(20)
     propose(@Body() dto: ProposeCelebrityDto, @CurrentViewer() viewer: Viewer) {
         return this.celebritiesService.propose(dto, viewer.userId);
     }
@@ -111,6 +113,7 @@ export class CelebritiesController {
     // Read-only, so any authenticated user may call it — the bet-draft proposal
     // flow searches Wikidata first.
     @Get('wikidata/search')
+    @RateLimit(30)
     searchWikidata(@Query('name') name?: string) {
         const trimmed = name?.trim() ?? '';
         if (trimmed.length > MAX_SEARCH_LENGTH)
