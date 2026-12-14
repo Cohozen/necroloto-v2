@@ -2,7 +2,11 @@ import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import * as webpush from 'web-push';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { SubscribeDto } from './dto/subscribe.dto';
-import { MAX_PUSH_SUBSCRIPTIONS_PER_USER, PUSH_SEND_TIMEOUT_MS } from './push.constants';
+import {
+    MAX_PUSH_SUBSCRIPTIONS_PER_USER,
+    PUSH_ENDPOINT_PATTERN,
+    PUSH_SEND_TIMEOUT_MS,
+} from './push.constants';
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY ?? '';
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY ?? '';
@@ -88,9 +92,17 @@ export class PushService implements OnModuleInit {
     async sendToUsers(userIds: string[], payload: PushPayload): Promise<void> {
         if (!this.enabled || userIds.length === 0) return;
         try {
-            const subs = await this.prisma.pushSubscription.findMany({
+            const stored = await this.prisma.pushSubscription.findMany({
                 where: { userId: { in: userIds } },
             });
+            // Rows stored before the endpoint allowlist: never POST to them, drop them.
+            const outside = stored.filter((sub) => !PUSH_ENDPOINT_PATTERN.test(sub.endpoint));
+            if (outside.length > 0) {
+                await this.prisma.pushSubscription.deleteMany({
+                    where: { id: { in: outside.map((sub) => sub.id) } },
+                });
+            }
+            const subs = stored.filter((sub) => PUSH_ENDPOINT_PATTERN.test(sub.endpoint));
             if (subs.length === 0) return;
 
             const body = JSON.stringify(payload);
