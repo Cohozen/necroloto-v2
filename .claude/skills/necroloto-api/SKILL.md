@@ -95,8 +95,18 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   death in the **bet's own year is allowed** (the winning pick); only `deathYear(death) !== bet.year`
   → **400** naming the offending celebrities.
 - A duplicate bet (`@@unique([userId, circleId, year])` P2002) → **409**.
-- A bet is unique per `(userId, circleId, year)`. `bets.constants.ts` holds `MAX_BET_CELEBRITIES`
-  (50 picks, enforced by the API and mirrored by the web), `MIN_BET_YEAR`/`MAX_BET_YEAR` (2000–2100).
+- A bet is unique per `(userId, circleId, year)`. `bets.constants.ts` holds `MIN_BET_CELEBRITIES` (1) and
+  `MAX_BET_CELEBRITIES` (100, the technical cap of the bet DTOs), `MIN_BET_YEAR`/`MAX_BET_YEAR` (2000–2100).
+- **Per-circle pick limit**: `Circle.maxBetCelebrities` (1–100, default 50). `BetsService.create` /
+  `replaceCelebrities` call `assertWithinCircleLimit` after `resolveCelebrityIds` → **400** above it. A
+  bet saved before the limit was lowered is kept and must be trimmed at its next save. It is set at
+  `POST /circle` (never gated) and in `PATCH /circle/:id`, where a change is accepted only while bets
+  of the active year can be written (phase `betting`, or `season-open` with `allowEdit`, the value in
+  the same PATCH winning), else **403**; resending the stored value is a 200. `null` is a 400: the DTO
+  uses `@ValidateIf(v !== undefined)`, not `@IsOptional` (which lets null reach the non-null column →
+  500). Limits: the check precedes the write (race window above), and a pick dead in the bet's year
+  is not in the living-only catalogue, so a bet over a lowered limit made only of such picks cannot
+  be trimmed from the web. Tests: `bet-limit.e2e-spec.ts`, `circle-bet-limit.e2e-spec.ts`.
 - `resolveCelebrityIds` accepts **ids only**, and only those the caller may see (APPROVED or their
   own PENDING): no name matching, no celebrity creation from a bet.
 - `replaceCelebrities` starts its batched `$transaction([...])` with a `SELECT … FOR UPDATE` on the
@@ -248,7 +258,7 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
 
 ## Migrations
 
-Additive by default (nullable columns, new tables) so a prod deploy is safe: Railway runs
+Additive by default (nullable columns, columns with a default, new tables) so a prod deploy is safe: Railway runs
 `prisma migrate deploy` in pre-deploy, before the new code starts. A unique constraint on existing
 data needs a dedupe script run first (precedent: `scripts/dedupe-clerk-ids.mjs --apply` before
 `add_user_clerkid_unique`); a migration can also dedupe in SQL itself (`add_circle_code_unique`

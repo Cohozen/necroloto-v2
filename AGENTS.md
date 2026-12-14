@@ -95,6 +95,7 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   transaction pooler `:6543?pgbouncer=true` (runtime, via pg adapter in `PrismaService`).
   `DIRECT_URL` = session pooler `:5432` (migrations). The direct `db.<ref>.supabase.co` host is
   IPv6-only — unusable from many local machines.
+- **`prisma migrate dev` fails locally** (shadow DB replay breaks on the RLS migration: `relation "public._prisma_migrations" does not exist`): write the migration folder from `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`, then `prisma migrate deploy`.
 - **Interactive Prisma transactions are avoided** for pgBouncer safety — use the batched
   `prisma.$transaction([...])` array form (see `BetsService.replaceCelebrities`,
   `CelebritiesService.recalculatePoints`).
@@ -150,8 +151,8 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   writes are refused: the season window is the only gate, never the circle flags alone.
 - **Other players never expose email or `clerkId`**: payloads shared with them select
   `publicUserSelect` (`users/public-user.select.ts`), never `user: true` (skill `necroloto-api`).
-- **Bet picks are ids the caller may see** (APPROVED or own PENDING), at most 50: no name matching
-  or celebrity creation from a bet.
+- **Bet picks are ids the caller may see** (APPROVED or own PENDING), at most the circle's `maxBetCelebrities`
+  (1–100, default 50): no name matching or celebrity creation from a bet.
 - **Bet writes** go through `assertCanBet` (season phase) and `assertNoDeceased` before any write.
 - **Bet secrecy is server-side**: other members' picks stay hidden until the season is revealed
   **and** the circle has `betsVisible`; never rely on the front to hide them.

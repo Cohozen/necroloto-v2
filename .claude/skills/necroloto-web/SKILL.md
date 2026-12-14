@@ -29,7 +29,7 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
   Specs that need a given season state use the seed helpers of `apps/api/scripts/test-db.cjs`
   (`setWebSeasonPresent`, `joinWebCircleAsE2eUser`; e.g. `bet-lock.spec.ts`: the draft is locked
   when the year has no `Season` row). Other players come typed as `ApiPublicUser` (no email, no
-  `clerkId`) in `types.ts`; `MAX_BET_CELEBRITIES` in `queries.ts` mirrors the API cap.
+  `clerkId`) in `types.ts`; the bet limit constants and helpers live in `src/lib/circles/betLimit.ts`.
   The browser preview (`.claude/launch.json` → `web`) stays for a visual pass.
 
 ## Design system
@@ -99,8 +99,10 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
   (`DeathFeedItem`) rows link to `/celebrities/$id`.
 - **Bet draft** (`/celebrities`, "Mon pari"): edits the bet of the **selected circle** (selector
   defaults to the bet's circle, or the user's first; bets of circles the player left are ignored), seeding the selection from it and saving via
-  `POST /bets` or `PATCH /bets/:id/celebrities` (≥1 celebrity). Caps at `MAX_BET_CELEBRITIES` (50,
-  `queries.ts`). Grid paginated with infinite scroll (`useCatalogueCelebrities` →
+  `POST /bets` or `PATCH /bets/:id/celebrities` (≥1 celebrity). The draft counts against the **selected circle's** `CircleSummary.maxBetCelebrities` (constants,
+  `parseBetLimit`, `isBetLimitEditable` mirroring `getSeasonPhase` order in
+  `src/lib/circles/betLimit.ts`); an over-limit bet shows "N en trop" + a coral message and blocks
+  validation. Grid paginated with infinite scroll (`useCatalogueCelebrities` →
   `GET /celebrities/catalogue`, `CATALOGUE_PAGE = 24`, `IntersectionObserver` sentinel +
   `SectionLoader`). ⚠️ a selected pick on a not-yet-loaded page only shows as checked once scrolled
   to — the `DraftTray` count stays correct. **Read-only** (cards + validate disabled, phase banner)
@@ -135,7 +137,9 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
     `isSeasonRevealed(season) && betsVisible`.
   - **Members**: sorted alphabetically (`localeCompare`, fr).
   - **Creation** (`/circles/new`): the three toggles are sent (`allowNewBet`/`allowEdit`/
-    `betsVisible`, defaults `betsVisible` on, `allowEdit` off); read-only season info block
+    `betsVisible`, defaults `betsVisible` on, `allowEdit` off) plus the limit through
+    `components/circles/BetLimitField` (also in `/circles/$id/settings`, locked outside the bet-writable
+    window; the PATCH sends the limit only when changed); read-only season info block
     (`useActiveSeason` + `seasonStatus`); "Liste modifiable" disabled while the active season is
     `bets-open` (`SettingToggleRow` `disabled`/`hint`).
 - **Admin** — all `/admin/*` routes are gated by the `_app/admin.tsx` layout on the Clerk

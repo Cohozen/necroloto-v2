@@ -22,6 +22,7 @@ Ce fichier porte le programme, pas l'avancement : le détail de ce qui est livr�
 - ✨ Polissage UX post-déploiement (lots 1 & 2 : photos partout, draft en scroll infini, filtres en URL…)
 - 🛡️ Validation DTO stricte (whitelist + forbidNonWhitelisted)
 - 🔑 `@unique` sur `User.clerkId`
+- 🔢 Nombre de paris configurable par cercle (1–100, réglé par l'admin du cercle)
 - 🚫 Pari refusé sur une célébrité déjà décédée
 - 🔒 Autorisations de l'API resserrées (identité tirée du JWT, routes inutilisées retirées, lectures réservées aux membres)
 - 🛡️ Audit de sécurité de l'API : champs publics des joueurs, paris par id visible, propositions et Web Push validés, rate limiting, plafonds de pagination, durcissement runtime
@@ -32,10 +33,6 @@ non câblé côté web.
 ## 🎯 Backlog priorisable
 
 - 📧 **Notifications — canal e-mail** — sur le même store, diffusion par **e-mail** via **Resend**.
-- 🔢 **Nombre de paris configurable par cercle** — aujourd'hui figé à
-  `MAX_BET_CELEBRITIES = 50` (`bets.constants.ts` côté API, `apps/web/src/lib/api/queries.ts` côté web). Champ sur le
-  modèle `Circle` (Prisma) + réglage dans `/circles/$id/settings`, appliqué à la validation du
-  draft, au compteur et côté API (à côté de `BetsService.assertCanBet`).
 - 🏆 **Refonte du système de points + cote** — le barème actuel est « trop plat ». Pondérer
   le gain par une **cote** par célébrité (dérivée de l'âge / état de santé via Wikidata, ou
   ajustée à la main en admin), bonus de précision (mois / cause), malus, séries. Logique
