@@ -125,4 +125,89 @@ describe('POST /bets', () => {
             points: 99,
         }).expect(400);
     });
+
+    it('rejects a bet without circleId with 400 and writes nothing', async () => {
+        const { alice } = await seed('betting');
+        const living = await createCelebrity(prisma, 'Living Celebrity');
+
+        await postBet(alice.clerkId, {
+            userId: alice.id,
+            year,
+            celebrityIds: [living.id],
+        }).expect(400);
+
+        expect(await prisma.bet.count()).toBe(0);
+    });
+
+    it('refuses an empty-string circleId and writes nothing', async () => {
+        const { alice } = await seed('betting');
+        const living = await createCelebrity(prisma, 'Living Celebrity');
+
+        await postBet(alice.clerkId, {
+            userId: alice.id,
+            circleId: '',
+            year,
+            celebrityIds: [living.id],
+        }).expect(403);
+
+        expect(await prisma.bet.count()).toBe(0);
+    });
+
+    it('refuses a bet in a circle the player is not a member of and writes nothing', async () => {
+        const { alice } = await seed('betting');
+        const bob = await createUser(prisma, 'bob');
+        const bobCircle = await createCircle(prisma, [bob]);
+        const living = await createCelebrity(prisma, 'Living Celebrity');
+
+        await postBet(alice.clerkId, {
+            userId: alice.id,
+            circleId: bobCircle.id,
+            year,
+            celebrityIds: [living.id],
+        }).expect(403);
+
+        expect(await prisma.bet.count()).toBe(0);
+    });
+});
+
+describe('PATCH /bets/:id/celebrities on a circle-less legacy bet', () => {
+    let app: INestApplication;
+    let prisma: PrismaService;
+
+    beforeAll(async () => {
+        ({ app, prisma } = await createTestApp());
+    });
+
+    afterAll(async () => {
+        await app?.close();
+    });
+
+    beforeEach(async () => {
+        await resetDatabase(prisma);
+    });
+
+    it('refuses with 403 and leaves the picks unchanged', async () => {
+        await createSeason(prisma, 'betting');
+        const year = new Date().getUTCFullYear();
+        const alice = await createUser(prisma, 'alice');
+        const kept = await createCelebrity(prisma, 'Kept');
+        const other = await createCelebrity(prisma, 'Other');
+        const bet = await prisma.bet.create({
+            data: {
+                userId: alice.id,
+                year,
+                CelebritiesOnBet: { create: [{ celebrityId: kept.id }] },
+            },
+        });
+
+        const response = await request(app.getHttpServer())
+            .patch(`/bets/${bet.id}/celebrities`)
+            .set(TEST_CLERK_ID_HEADER, alice.clerkId)
+            .send({ celebrities: [other.id] })
+            .expect(403);
+
+        expect(JSON.stringify(response.body)).toContain('This bet has no circle');
+        const picks = await prisma.celebritiesOnBet.findMany({ where: { betId: bet.id } });
+        expect(picks.map((pick) => pick.celebrityId)).toEqual([kept.id]);
+    });
 });
