@@ -18,6 +18,13 @@ import { UpdateCelebrityDto } from './dto/update-celebrity.dto';
 import { CATEGORY_BUCKETS, deriveCategory, deriveGender } from './occupation-categories';
 
 /**
+ * Bet join rows on a player-facing celebrity list: enough to count bettors and
+ * sum points, never the `betId`. The leaderboard returns each bet's id and owner,
+ * so a `betId` here would rebuild every member's secret picks.
+ */
+const bettorCountInclude = { CelebritiesOnBet: { select: { points: true } } } as const;
+
+/**
  * Catalogue facet filters shared by the bet-draft (`findCataloguePage`) and the
  * admin list (`findPage`). `category`/`nationality`/`gender` are exact matches;
  * the age bounds are translated to a `birth` date range (see `buildFacetWhere`).
@@ -197,9 +204,7 @@ export class CelebritiesService {
                     ...(viewerId ? [{ status: 'PENDING' as const, proposedBy: viewerId }] : []),
                 ],
             },
-            include: {
-                CelebritiesOnBet: true,
-            },
+            include: bettorCountInclude,
         });
     }
 
@@ -298,7 +303,7 @@ export class CelebritiesService {
                 orderBy: { name: 'asc' },
                 take,
                 skip,
-                include: { CelebritiesOnBet: true },
+                include: bettorCountInclude,
             }),
             this.prisma.celebrity.count({ where }),
         ]);
@@ -677,9 +682,7 @@ export class CelebritiesService {
                     },
                 }),
             },
-            include: {
-                CelebritiesOnBet: true,
-            },
+            include: bettorCountInclude,
         });
     }
 
