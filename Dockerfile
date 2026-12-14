@@ -1,6 +1,6 @@
 # Necroloto API — built from the monorepo root so the @necroloto/shared
 # workspace package is available. Deploy target: Railway (DOCKERFILE builder).
-FROM node:22-bookworm-slim AS base
+FROM node:24-bookworm-slim AS base
 # openssl + ca-certificates are required by Prisma's engines.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
