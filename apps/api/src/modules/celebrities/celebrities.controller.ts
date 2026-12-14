@@ -2,7 +2,6 @@ import {
     BadRequestException,
     Body,
     Controller,
-    DefaultValuePipe,
     Delete,
     FileTypeValidator,
     Get,
@@ -18,6 +17,8 @@ import {
     UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { BoundedIntPipe } from '../../common/bounded-int.pipe';
+import { SearchQueryPipe } from '../../common/search-query.pipe';
 import { MAX_SEARCH_LENGTH } from '../../common/validation.constants';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
@@ -146,14 +147,14 @@ export class CelebritiesController {
     @Get('catalogue')
     findCataloguePage(
         @CurrentViewer() viewer: Viewer,
-        @Query('search') search?: string,
+        @Query('search', SearchQueryPipe) search?: string,
         @Query('category') category?: string,
         @Query('nationality') nationality?: string,
         @Query('gender') gender?: string,
         @Query('ageMin', new ParseIntPipe({ optional: true })) ageMin?: number,
         @Query('ageMax', new ParseIntPipe({ optional: true })) ageMax?: number,
-        @Query('take', new DefaultValuePipe(24), ParseIntPipe) take = 24,
-        @Query('skip', new DefaultValuePipe(0), ParseIntPipe) skip = 0,
+        @Query('take', new BoundedIntPipe(1, 100, 24)) take = 24,
+        @Query('skip', new BoundedIntPipe(0, 1_000_000, 0)) skip = 0,
     ) {
         return this.celebritiesService.findCataloguePage(
             { search, category, nationality, gender, ageMin, ageMax, take, skip },
@@ -173,7 +174,7 @@ export class CelebritiesController {
     @Get('admin/list')
     @UseGuards(AdminGuard)
     findPage(
-        @Query('search') search?: string,
+        @Query('search', SearchQueryPipe) search?: string,
         @Query('status') status?: 'all' | 'alive' | 'deceased' | 'pending',
         @Query('wikidata') wikidata?: 'linked' | 'unlinked',
         @Query('category') category?: string,
@@ -181,8 +182,8 @@ export class CelebritiesController {
         @Query('gender') gender?: string,
         @Query('ageMin', new ParseIntPipe({ optional: true })) ageMin?: number,
         @Query('ageMax', new ParseIntPipe({ optional: true })) ageMax?: number,
-        @Query('take', new DefaultValuePipe(24), ParseIntPipe) take = 24,
-        @Query('skip', new DefaultValuePipe(0), ParseIntPipe) skip = 0,
+        @Query('take', new BoundedIntPipe(1, 100, 24)) take = 24,
+        @Query('skip', new BoundedIntPipe(0, 1_000_000, 0)) skip = 0,
     ) {
         return this.celebritiesService.findPage({
             search,
@@ -202,7 +203,7 @@ export class CelebritiesController {
     @Get('deaths/feed')
     async deathFeed(
         @Query('year', new ParseIntPipe({ optional: true })) year: number | undefined,
-        @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+        @Query('limit', new BoundedIntPipe(1, 50, 10)) limit: number,
     ) {
         const y = year ?? (await this.seasons.getActiveYear());
         return this.celebritiesService.deathFeed(y, limit);

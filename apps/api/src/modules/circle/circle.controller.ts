@@ -10,6 +10,7 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
+import { SearchQueryPipe } from '../../common/search-query.pipe';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentUserId } from '../auth/decorators/current-user-id.decorator';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
@@ -35,7 +36,7 @@ export class CircleController {
     // Name search for the global search palette (public + own circles).
     // Declared before ':id' so "search" isn't captured as a circle id.
     @Get('search')
-    search(@Query('q') q: string, @CurrentViewer() viewer: Viewer) {
+    search(@Query('q', SearchQueryPipe) q: string | undefined, @CurrentViewer() viewer: Viewer) {
         return this.circleService.search(q ?? '', viewer.userId);
     }
 

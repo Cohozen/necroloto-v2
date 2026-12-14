@@ -1,17 +1,16 @@
 import {
     Body,
     Controller,
-    DefaultValuePipe,
     Get,
     HttpCode,
     HttpStatus,
     Param,
-    ParseIntPipe,
     Post,
     Query,
     UseGuards,
 } from '@nestjs/common';
 import { SyncJobType } from '@/prisma/client';
+import { BoundedIntPipe } from '../../common/bounded-int.pipe';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { BulkCelebritiesDto } from '../celebrities/dto/bulk-celebrities.dto';
 import { JobsService } from './jobs.service';
@@ -32,10 +31,7 @@ export class JobsController {
     // Admin-only: recent jobs for the automation history (optional type filter).
     @Get()
     @UseGuards(AdminGuard)
-    list(
-        @Query('type') type?: string,
-        @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit = 20,
-    ) {
+    list(@Query('type') type?: string, @Query('limit', new BoundedIntPipe(1, 100, 20)) limit = 20) {
         const parsed = type && type in SyncJobType ? (type as SyncJobType) : undefined;
         return this.jobs.findRecent(limit, parsed);
     }
