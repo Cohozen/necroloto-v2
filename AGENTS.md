@@ -128,7 +128,8 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   local dev are both on Node 24 (`engines`: `^24.15.0 || >=26.0.0`, Node 25 is out of range).
   Skill `necroloto-api`.
 - **TypeScript 6 defaults are overridden on purpose** in `apps/api/tsconfig.json` (`rootDir: "./"`
-  keeps `dist/src/main.js`, `strict: false` + `strictNullChecks`, explicit `types`); TypeScript 7
+  keeps `dist/src/main.js`, `strict: true` with `strictPropertyInitialization: false` for DTOs and
+  injected properties, explicit `types`); TypeScript 7
   is blocked by `ts-jest` (`typescript <7`). `@types/node` stays on 24 to match the prod image.
 - **Clerk custom auth forms import `useSignIn`/`useSignUp` from `@clerk/react/legacy`**: the main
   exports are the signal-based Core 3 API. Skill `necroloto-web`.
