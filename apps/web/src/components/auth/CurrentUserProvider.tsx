@@ -1,8 +1,10 @@
 import { useAuth, useUser } from '@clerk/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useMemo } from 'react';
+import { toast } from 'sonner';
 import { useApiClient } from '@/lib/api/context';
 import { CurrentUserContext } from '@/lib/api/currentUser';
+import { describeApiError } from '@/lib/api/errors';
 import { useUserByClerkId } from '@/lib/api/queries';
 import type { ApiUser, CreateUserPayload } from '@/lib/api/types';
 import { isClerkConfigured } from '@/lib/auth/clerk';
@@ -37,16 +39,28 @@ function ClerkCurrentUserProvider({ children }: { children: ReactNode }) {
         onSuccess: (created) => {
             if (clerkId) qc.setQueryData(['users', 'clerk', clerkId], created);
         },
+        // The app can't go on without its User row: the toast stays until the player
+        // retries, which resets the mutation so the effect below provisions again.
+        onError: (error) => {
+            toast.error(describeApiError(error, 'Impossible de créer votre profil.'), {
+                id: 'provision-user',
+                duration: Number.POSITIVE_INFINITY,
+                action: { label: 'Réessayer', onClick: () => provision.reset() },
+            });
+        },
     });
 
-    // Provision the DB row the first time a known Clerk user has no User yet.
+    // Provision the DB row the first time a known Clerk user has no User yet. A
+    // failed attempt is not retried automatically: the effect would otherwise fire
+    // again on every state change of the mutation, looping until the rate limit answers.
     useEffect(() => {
         if (
             !clerkId ||
             !userQuery.isSuccess ||
             userQuery.data !== null ||
             provision.isPending ||
-            provision.isSuccess
+            provision.isSuccess ||
+            provision.isError
         ) {
             return;
         }
