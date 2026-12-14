@@ -26,6 +26,10 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
   loads `.env.local`, `.env.test.local` and `../api/.env` (for `CLERK_SECRET_KEY`, required by
   `@clerk/testing`'s `clerkSetup`). ⚠️ `signInAsTestUser` waits for `window.Clerk` before
   `clerk.signIn`: on a cold Vite start it appears after `@clerk/testing` starts polling it.
+  Specs that need a given season state use the seed helpers of `apps/api/scripts/test-db.cjs`
+  (`setWebSeasonPresent`, `joinWebCircleAsE2eUser`; e.g. `bet-lock.spec.ts`: the draft is locked
+  when the year has no `Season` row). Other players come typed as `ApiPublicUser` (no email, no
+  `clerkId`) in `types.ts`; `MAX_BET_CELEBRITIES` in `queries.ts` mirrors the API cap.
   The browser preview (`.claude/launch.json` → `web`) stays for a visual pass.
 
 ## Design system

@@ -13,10 +13,15 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   legacy/admin-created rows are inert) + `proposedBy` (a soft `User.id`, **no FK**) + `proposedAt`.
 - A player adds a missing celebrity from the bet draft via `CelebritiesService.propose`
   (`POST /celebrities/propose`): created PENDING, immediately usable in their bet. The DTO refuses `death` (400): a PENDING scores,
-  so only Wikidata enrichment or an admin records a death.
+  so only Wikidata enrichment or an admin records a death. It has no `photo` field, `wikidataId`
+  must match `WIKIDATA_ID_PATTERN` (`common/validation.constants.ts`, bounded length) and names
+  carry `MaxLength`. The `propose` response strips `proposedBy`/`proposedAt` (a null return is an
+  empty body).
 - **Dedup**: a Wikidata pick reuses any existing row for that `wikidataId @unique` (refused if that
   entity is already REJECTED; a P2002 race re-fetches the existing row, like `UsersService.create`);
-  a manual entry reuses an exact case-insensitive name match. With a `wikidataId` the row is
+  a manual entry reuses an exact case-insensitive name match, but only an APPROVED row or the
+  caller's own PENDING one. A Wikidata row that is a **foreign PENDING → 409** (without the proposer),
+  REJECTED → 403; the same checks run after a P2002 race (`reusableWikidataRow`). With a `wikidataId` the row is
   **enriched inline** (`enrich` → dates/photo/role + facets + `recalculatePoints`).
 - **Visibility, not scoring**: `recalculatePoints` ignores status, so a PENDING that dies still
   scores for its proposer. `findAll`/`search` filter `OR[{APPROVED},{PENDING, proposedBy: viewer}]`,
@@ -87,8 +92,12 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   death in the **bet's own year is allowed** (the winning pick); only `deathYear(death) !== bet.year`
   → **400** naming the offending celebrities.
 - A duplicate bet (`@@unique([userId, circleId, year])` P2002) → **409**.
-- A bet is unique per `(userId, circleId, year)`. `MAX_BET_CELEBRITIES` (50) is client-side only:
-  the API enforces no cap yet.
+- A bet is unique per `(userId, circleId, year)`. `bets.constants.ts` holds `MAX_BET_CELEBRITIES`
+  (50 picks, enforced by the API and mirrored by the web), `MIN_BET_YEAR`/`MAX_BET_YEAR` (2000–2100).
+- `resolveCelebrityIds` accepts **ids only**, and only those the caller may see (APPROVED or their
+  own PENDING): no name matching, no celebrity creation from a bet.
+- `replaceCelebrities` starts its batched `$transaction([...])` with a `SELECT … FOR UPDATE` on the
+  bet row so concurrent replaces serialize (still no interactive transaction).
 
 ## Bet secrecy (server-side)
 
@@ -123,12 +132,17 @@ points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved o
   trusted: compare it to the viewer's user id. Writes act **as the caller**: `POST /bets` (own bet, caller still
   a member of the circle), `PATCH /bets/:id/celebrities` (bet owner, still a member), `POST /circle`
   (creator = caller, always `ADMIN`), `POST /membership` (self, the circle `code` is required, role
-  always `MEMBER`; `DELETE /membership/:id` stays). Self-only reads/writes: `GET /bets/user/:userId`,
+  always `MEMBER`; `DELETE /membership/:id` stays). There is no `POST /circle/:id/members`: nobody
+  adds another user to a circle without their consent. Self-only reads/writes: `GET /bets/user/:userId`,
   `GET /circle/user/:userId/summary`, `GET /users/clerk/:clerkId`, `PATCH /users/:id` (`email` is not
   writable: Clerk owns it).
+- **Other players are exposed through `publicUserSelect`** (`users/public-user.select.ts`: id,
+  username, firstname, lastname, image): every payload shared with other players (leaderboard,
+  circle members, bettors) selects it, never `user: true`, so email and `clerkId` stay private. The
+  circle display name falls back to `'Joueur'`, never the email. The web type is `ApiPublicUser`.
 - **Members-only reads**: `GET /bets/circle/:id/rank` answers `[]` to a non-member; on
   `GET /circle/:id` a non-member gets `code: null` and `memberships: []`. `GET /circle/code/:code`
-  returns the bare circle. `Circle.code` is stripped from bet and fiche includes with Prisma `omit`:
+  returns the bare circle (rate-limited). `Circle.code` is stripped from bet and fiche includes with Prisma `omit`:
   keep it out of any new include that reaches a non-admin.
 - **Route surface is deliberately small.** No generic list/search/get-by-id/PATCH/DELETE on `bets`,
   `circle` (besides `/:id`, `/code/:code`, `/search`, `/:id/bets`, `/:id/members`, the summary) or `membership`, and no
@@ -136,10 +150,30 @@ points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved o
   memberships must filter by the viewer from the start; `test/removed-routes.e2e-spec.ts` pins the
   removed ones, `authorization.e2e-spec.ts` and `account-and-circle-access.e2e-spec.ts` the refusals.
 - A check precedes the write, it is not part of the same DB operation (race window, known debt).
+- **Circle admins**: `removeMember`/`updateMemberRole` refuse (403) to leave a circle without an
+  admin (check not race-proof). Invite codes are drawn with `crypto.randomInt` (6 chars from
+  `CODE_CHARS`, the web join form accepts only 6), are not settable through the create/update DTOs,
+  and `Circle.code` is `@unique`.
+- **Rate limiting**: `@RateLimit(limit, windowMs)` + `RateLimitGuard` (auth module), in-memory fixed
+  window per Clerk id and route, 429 beyond. Applied to `GET /circle/code/:code`, `POST /membership`,
+  `POST /celebrities/propose`, `GET /celebrities/wikidata/search`, `POST /push/subscribe`,
+  `POST /users`. Single instance only: use Redis if the API runs on several.
+- **Bounds**: list routes take their paging through `common/bounded-int.pipe.ts` (catalogue
+  `take` ≤ 100, `skip` ≥ 0, admin list ≤ 100, deaths feed ≤ 50, jobs ≤ 100) and search strings
+  through `common/search-query.pipe.ts` (≤ 150 chars, a repeated param is a 400); `POST
+  /celebrities/search` returns ≤ 50 and bounds `birthYear`. A new list route needs a bound.
+- **Hardening**: `app.useSecurityHeaders()` in `configure-app`; `verifyToken` gets
+  `authorizedParties` from `FRONTEND_ORIGIN` (`common/frontend-origins.ts`; unset disables the `azp`
+  check and warns, so it stays set on Railway); CORS without credentials; every Wikidata/Commons
+  fetch times out after 15 s; a re-hosted Commons photo or an admin upload must be
+  jpeg/png/webp/gif ≤ 5 MB (no SVG; the upload path id is a UUID); `AdminGuard` logs Clerk lookup
+  failures. The user profile `image` must be an `https://img.clerk.com/` URL.
+- Known gaps: Commons download is buffered before the size check when `Content-Length` is missing,
+  and an uploaded photo keeps the client-declared mimetype.
 
 ## Users
 
-`POST /users` (`UsersService.create`) is **idempotent** and only provisions the JWT's own Clerk id
+`POST /users` (`UsersService.create`) is **idempotent** (rate-limited, stores the email only when Clerk reports it verified for that account) and only provisions the JWT's own Clerk id
 (another `clerkId` → 403). It returns the existing row for a known `clerkId`; otherwise, if a row
 already holds the email, it **relinks the `clerkId` onto it only when Clerk reports that address
 verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmails`), else **409**
@@ -191,6 +225,11 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
 - `PushService` (lib `web-push` 4, ESM-only: `import * as webpush`; covered by `push.service.spec.ts`; VAPID) is a **no-op without `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`**
   (boot warns). Subscriptions live in `PushSubscription` (`endpoint @unique`, `p256dh`/`auth`,
   owned by `userId`); endpoints answering **404/410 are pruned** on send.
+- `endpoint` must match `PUSH_ENDPOINT_PATTERN` (`push/push.constants.ts`: https on the FCM,
+  Mozilla, Apple and WNS hosts); keys are bounded base64url; 10 subscriptions per user (oldest
+  pruned); sends time out after 10 s; logs carry the endpoint origin only. A stored endpoint outside
+  the allowlist is dropped at send time. In unit specs mock `push.constants` so the real `web-push`
+  send stays offline.
 - API (global `ClerkAuthGuard` + `@CurrentUserId()`): `POST /push/subscribe` (upsert by endpoint),
   `DELETE /push/subscribe` (body `{ endpoint }`), `GET /push/vapid-public-key`, `POST /push/test`
   (global admin) → `{ enabled, subscriptions }`.
@@ -202,4 +241,6 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
 Additive by default (nullable columns, new tables) so a prod deploy is safe: Railway runs
 `prisma migrate deploy` in pre-deploy, before the new code starts. A unique constraint on existing
 data needs a dedupe script run first (precedent: `scripts/dedupe-clerk-ids.mjs --apply` before
-`add_user_clerkid_unique`).
+`add_user_clerkid_unique`); a migration can also dedupe in SQL itself (`add_circle_code_unique`
+reassigns duplicate codes, oldest circle keeps it; a correlated subquery such as `WHERE c.id IS NOT
+NULL` is needed for PostgreSQL to draw a new random value per row).

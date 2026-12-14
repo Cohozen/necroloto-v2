@@ -37,6 +37,12 @@ API:
   nullable column without `!!viewerId &&`;
   a user id/`clerkId` from the body or path used without comparing it to the JWT's user; a new
   route returning bets, users or memberships unfiltered; `Circle.code` in an include
+- a payload shared with other players that selects `user: true` instead of `publicUserSelect`
+  (email, `clerkId`); a bet pick resolved by name or accepted for an id the caller can't see
+- a new list route without a bound (`BoundedIntPipe`, `SearchQueryPipe`); a new outgoing `fetch`
+  without a timeout; a new costly or enumeration-prone route without `@RateLimit`
+- a free-form URL, id or string stored without a pattern or `MaxLength` (`wikidataId`, push endpoint,
+  image URL)
 - a DTO field without a class-validator decorator (the global pipe rejects unknown fields), a date
   without `@Type(() => Date)`
 - `import type` on an injected class or a DTO (breaks NestJS DI / class-validator at runtime)

@@ -148,6 +148,10 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
 - **One season = one calendar year**: `Bet.year` stays the key, **no `seasonId` FK on `Bet`**;
   betting happens *before* the season opens. Without a `Season` row for the year (phase `none`) bet
   writes are refused: the season window is the only gate, never the circle flags alone.
+- **Other players never expose email or `clerkId`**: payloads shared with them select
+  `publicUserSelect` (`users/public-user.select.ts`), never `user: true` (skill `necroloto-api`).
+- **Bet picks are ids the caller may see** (APPROVED or own PENDING), at most 50: no name matching
+  or celebrity creation from a bet.
 - **Bet writes** go through `assertCanBet` (season phase) and `assertNoDeceased` before any write.
 - **Bet secrecy is server-side**: other members' picks stay hidden until the season is revealed
   **and** the circle has `betsVisible`; never rely on the front to hide them.
@@ -157,6 +161,9 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
 - **Notifications are one-directional**: domain modules import only `notifications/events.ts`
   and emit after commit; every notification (and its push) goes through
   `NotificationsService.create`/`createMany`. A handler failure never breaks the triggering action.
+- **Abuse bounds**: a new list route takes a bounded `take`/search (`common/*.pipe.ts`), a new
+  outgoing fetch a timeout, a costly route `@RateLimit` (in-memory, single instance); `FRONTEND_ORIGIN`
+  must stay set on Railway (it feeds CORS and the JWT `azp` check). Skill `necroloto-api`.
 - Global admins live in Clerk (no DB role): admin-targeted notifications read `ADMIN_CLERK_IDS`.
 
 ## Front web (detail in `necroloto-web`)

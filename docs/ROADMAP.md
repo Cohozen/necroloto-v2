@@ -24,6 +24,7 @@ Ce fichier porte le programme, pas l'avancement : le détail de ce qui est livr�
 - 🔑 `@unique` sur `User.clerkId`
 - 🚫 Pari refusé sur une célébrité déjà décédée
 - 🔒 Autorisations de l'API resserrées (identité tirée du JWT, routes inutilisées retirées, lectures réservées aux membres)
+- 🛡️ Audit de sécurité de l'API : champs publics des joueurs, paris par id visible, propositions et Web Push validés, rate limiting, plafonds de pagination, durcissement runtime
 
 _Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes ; upload de photo
 non câblé côté web.
@@ -32,7 +33,7 @@ non câblé côté web.
 
 - 📧 **Notifications — canal e-mail** — sur le même store, diffusion par **e-mail** via **Resend**.
 - 🔢 **Nombre de paris configurable par cercle** — aujourd'hui figé à
-  `MAX_BET_CELEBRITIES = 50` (`apps/web/src/lib/api/queries.ts`, client seulement). Champ sur le
+  `MAX_BET_CELEBRITIES = 50` (`bets.constants.ts` côté API, `apps/web/src/lib/api/queries.ts` côté web). Champ sur le
   modèle `Circle` (Prisma) + réglage dans `/circles/$id/settings`, appliqué à la validation du
   draft, au compteur et côté API (à côté de `BetsService.assertCanBet`).
 - 🏆 **Refonte du système de points + cote** — le barème actuel est « trop plat ». Pondérer
@@ -63,29 +64,16 @@ non câblé côté web.
   secret des paris, les verrous, la visibilité PENDING et le draft.
 - Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,
   `db-inventory.mjs`) et `NEON_DATABASE_URL` dans `.env.example` : à retirer.
-- Autorisations, restes à traiter :
-  - les membres voient les lignes `User` complètes (e-mail, `clerkId`) des autres dans le classement
-    et les payloads de cercle ;
-  - `POST /users` stocke l'e-mail fourni par le client, non vérifié, à la première création ;
-  - un nom saisi librement dans un pari crée une célébrité APPROVED et contourne les propositions ;
-  - une célébrité PENDING d'un autre joueur peut fuiter via le dédoublonnage des propositions, la
-    résolution d'un pari par id/nom et les classements révélés ;
-  - `Circle.code` n'a pas de contrainte unique (migration de dédoublonnage à prévoir) ;
-  - les contrôles d'autorisation précèdent les écritures sans être dans la même opération BDD
-    (fenêtre de course) ;
-  - include `user: true` : e-mail et `clerkId` exposés (voir le premier point) ;
-  - endpoint Web Push non validé (SSRF aveugle, abonnements illimités, l'upsert réattribue un
-    endpoint existant) ; endpoints push journalisés ;
-  - pagination sans plafond (`take` du catalogue, `limit` de deaths/feed) ;
-  - aucun rate limiting : proxy `wikidata/search`, force brute des codes de cercle via
-    `GET /circle/code/:code`, codes tirés avec `Math.random` ;
-  - un admin de cercle peut retirer ou rétrograder le dernier admin via
-    `/circle/:id/members/:userId` ;
-  - URL libres pour la photo d'une proposition et l'image de profil ;
-  - `year` non borné (un entier énorme donne un 500) ; `wikidataId` non validé (`^Q\d+$`) et non
-    encodé dans `getEntities` ;
-  - `authorizedParties` absent de `verifyToken`, CORS ouvert si `FRONTEND_ORIGIN` est vide,
-    `app.useSecurityHeaders()` (Nest 12) non activé, fetch Wikidata/Commons sans timeout ;
-  - conteneur Docker en root ; pnpm 11.6.0 visé par des avis de sécurité ;
+- Sécurité de l'API, restes à traiter :
+  - une célébrité PENDING choisie par un autre joueur reste visible dans les paris révélés et le
+    classement (décision produit à prendre) ;
+  - le contrôle « dernier admin » et la génération des codes de cercle ne sont pas à l'épreuve des
+    courses (risque faible) ;
+  - `FRONTEND_ORIGIN` vide en prod désactive le contrôle `azp` : il doit rester renseigné sur Railway ;
+  - le rate limiting est en mémoire, par instance : passer à Redis si l'API passe à plusieurs
+    instances ;
+  - le téléchargement Commons est mis en mémoire avant le contrôle de taille quand `Content-Length`
+    manque, et une photo uploadée garde le mimetype déclaré par le client ;
+  - pnpm 11.6.0 visé par des avis de sécurité ;
   - un non-membre qui ouvre un cercle public voit un classement vide et un bouton « Inviter » sans
-    code ;
+    code.

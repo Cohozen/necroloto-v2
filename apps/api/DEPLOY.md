@@ -10,6 +10,9 @@ pour embarquer `@necroloto/shared`). Config dans `railway.json` :
 - **pre-deploy** : `pnpm exec prisma migrate deploy` (applique les migrations en attente, idempotent)
 - **start** : `node dist/src/main.js`
 
+L'image tourne en utilisateur `node` (non root), avec `COREPACK_HOME=/corepack` pour que le `pnpm exec` du
+pre-deploy retrouve pnpm. Le rate limiting est en mémoire, par instance : il suppose une seule instance.
+
 ### Variables d'environnement
 
 | Variable | Valeur | Notes |
@@ -21,7 +24,7 @@ pour embarquer `@necroloto/shared`). Config dans `railway.json` :
 | `ADMIN_CLERK_IDS` | ids Clerk des admins globaux, séparés par virgule | destinataires des notifs admin ; vide = no-op |
 | `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | projet Supabase prod | Storage (photos) |
 | `SUPABASE_BUCKET` | `images` par défaut | |
-| `FRONTEND_ORIGIN` | origines autorisées (CORS), séparées par virgule | vide = toutes (dev seulement) |
+| `FRONTEND_ORIGIN` | origines autorisées (CORS) et `authorizedParties` du JWT, séparées par virgule | **à renseigner en prod** : vide = CORS ouvert et contrôle `azp` désactivé (dev seulement) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | clés Web Push | absentes = push désactivé |
 
 > Ne PAS définir `PORT` : Railway l'injecte automatiquement (l'app l'écoute, bind `0.0.0.0`).
