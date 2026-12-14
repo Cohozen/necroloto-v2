@@ -1,4 +1,4 @@
-import { useSignUp } from '@clerk/clerk-react';
+import { useSignUp } from '@clerk/react/legacy';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Loader2, Lock, Mail, Zap } from 'lucide-react';
 import { type FormEvent, useState } from 'react';

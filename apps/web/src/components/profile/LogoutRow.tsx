@@ -1,4 +1,4 @@
-import { useClerk } from '@clerk/clerk-react';
+import { useClerk } from '@clerk/react';
 import { LogOut } from 'lucide-react';
 import { SettingsRow } from './SettingsRow';
 

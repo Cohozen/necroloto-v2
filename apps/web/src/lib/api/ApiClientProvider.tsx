@@ -1,4 +1,4 @@
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import { type ReactNode, useMemo } from 'react';
 import { isClerkConfigured } from '@/lib/auth/clerk';
 import { createApiClient } from './client';

@@ -1,4 +1,4 @@
-import { useClerk } from '@clerk/clerk-react';
+import { useClerk } from '@clerk/react';
 import { useNavigate } from '@tanstack/react-router';
 import { Bot, CalendarRange, LogOut, ShieldCheck, User } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';

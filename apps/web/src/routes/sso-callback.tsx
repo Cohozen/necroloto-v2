@@ -1,4 +1,4 @@
-import { AuthenticateWithRedirectCallback } from '@clerk/clerk-react';
+import { AuthenticateWithRedirectCallback } from '@clerk/react';
 import { createFileRoute } from '@tanstack/react-router';
 import { AppLoadingGate } from '@/components/auth/AppLoadingGate';
 

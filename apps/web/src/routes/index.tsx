@@ -1,4 +1,4 @@
-import { SignedIn } from '@clerk/clerk-react';
+import { Show } from '@clerk/react';
 import { createFileRoute, Navigate } from '@tanstack/react-router';
 import { AmbientBackground } from '@/components/landing/AmbientBackground';
 import { FinalCta } from '@/components/landing/FinalCta';
@@ -19,9 +19,9 @@ function Landing() {
         <div className="relative min-h-dvh scroll-smooth">
             {/* Signed-in visitors don't need the marketing page — send them in. */}
             {isClerkConfigured && (
-                <SignedIn>
+                <Show when="signed-in">
                     <Navigate to="/dashboard" />
-                </SignedIn>
+                </Show>
             )}
             <AmbientBackground />
             <div className="relative z-[1]">

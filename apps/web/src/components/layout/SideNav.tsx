@@ -1,4 +1,4 @@
-import { useClerk } from '@clerk/clerk-react';
+import { useClerk } from '@clerk/react';
 import { Link } from '@tanstack/react-router';
 import { Bot, CalendarRange, LogOut, Shield } from 'lucide-react';
 import type { ReactNode } from 'react';

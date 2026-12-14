@@ -1,10 +1,4 @@
-import {
-    ClerkLoaded,
-    ClerkLoading,
-    RedirectToSignIn,
-    SignedIn,
-    SignedOut,
-} from '@clerk/clerk-react';
+import { ClerkLoaded, ClerkLoading, RedirectToSignIn, Show } from '@clerk/react';
 import { createFileRoute } from '@tanstack/react-router';
 import { AppLoadingGate } from '@/components/auth/AppLoadingGate';
 import { CurrentUserProvider } from '@/components/auth/CurrentUserProvider';
@@ -30,14 +24,14 @@ function AppLayout() {
                 <AppLoadingGate />
             </ClerkLoading>
             <ClerkLoaded>
-                <SignedIn>
+                <Show when="signed-in">
                     <CurrentUserProvider>
                         <AppShell />
                     </CurrentUserProvider>
-                </SignedIn>
-                <SignedOut>
+                </Show>
+                <Show when="signed-out">
                     <RedirectToSignIn />
-                </SignedOut>
+                </Show>
             </ClerkLoaded>
         </>
     );
