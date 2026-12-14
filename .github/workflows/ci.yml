@@ -1,0 +1,49 @@
+name: CI
+
+# A push to main deploys prod (Railway + Vercel) whatever this workflow says:
+# it reports, it does not gate. The web e2e suite (Playwright) needs the Clerk
+# e2e account and stays local.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Stands in for the local Supabase Postgres: scripts/test-db.cjs only
+      # accepts 127.0.0.1:54322 and creates necroloto_test there.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          # Same major as the prod image (Dockerfile).
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+      - run: pnpm --filter @necroloto/shared test
+      - run: pnpm --filter necroloto-api test
+      - run: pnpm --filter necroloto-api test:e2e
