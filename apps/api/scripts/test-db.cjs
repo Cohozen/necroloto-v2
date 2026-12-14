@@ -77,12 +77,7 @@ async function seedWebFixtures() {
         await client.query(
             'TRUNCATE "CelebritiesOnBet", "Bet", "Membership", "Circle", "Notification", "PushSubscription", "Celebrity", "Season", "SyncJob", "User" CASCADE',
         );
-        await client.query(
-            `INSERT INTO "Season" (id, year, "betStartDate", "betEndDate", "openDate", "closeDate", "updatedAt")
-             VALUES (gen_random_uuid(), extract(year from now() at time zone 'utc'),
-                     now() - interval '1 day', now() + interval '10 days',
-                     now() + interval '20 days', now() + interval '300 days', now())`,
-        );
+        await insertWebSeason(client);
         for (const name of WEB_FIXTURE_CELEBRITIES) {
             await client.query(
                 `INSERT INTO "Celebrity" (id, name, birth, "updatedAt") VALUES (gen_random_uuid(), $1, '1950-01-01', now())`,
@@ -109,6 +104,55 @@ async function seedWebFixtures() {
     }
 }
 
+/** The current UTC year's season, in its betting window. */
+async function insertWebSeason(client) {
+    await client.query(
+        `INSERT INTO "Season" (id, year, "betStartDate", "betEndDate", "openDate", "closeDate", "updatedAt")
+         VALUES (gen_random_uuid(), extract(year from now() at time zone 'utc'),
+                 now() - interval '1 day', now() + interval '10 days',
+                 now() + interval '20 days', now() + interval '300 days', now())`,
+    );
+}
+
+async function withTestClient(run) {
+    const client = new Client({ connectionString: TEST_DATABASE_URL });
+    await client.connect();
+    try {
+        return await run(client);
+    } finally {
+        await client.end();
+    }
+}
+
+/** Drops the current year's season (phase `none`), or puts it back as seeded. */
+async function setWebSeasonPresent(present) {
+    await withTestClient(async (client) => {
+        await client.query(
+            `DELETE FROM "Season" WHERE year = extract(year from now() at time zone 'utc')`,
+        );
+        if (present) await insertWebSeason(client);
+    });
+}
+
+/**
+ * Makes the e2e account (the only provisioned user besides the seeded owner) a
+ * member of the fixture circle. `resetWebMemberships` undoes it.
+ */
+async function joinWebCircleAsE2eUser() {
+    await withTestClient(async (client) => {
+        const { rowCount } = await client.query(
+            `INSERT INTO "Membership" (id, "userId", "circleId", role)
+             SELECT gen_random_uuid(), u.id, c.id, 'MEMBER'
+             FROM "User" u, "Circle" c
+             WHERE u."clerkId" <> 'seed-circle-owner' AND c.code = $1`,
+            [WEB_JOIN_CIRCLE.code],
+        );
+        if (rowCount !== 1) {
+            throw new Error(`Expected one provisioned e2e user, found ${rowCount}`);
+        }
+    });
+}
+
 /**
  * Removes every membership except the circle owner's, so a spec that joins the
  * fixture circle leaves the e2e account circle-less for the specs that follow.
@@ -127,8 +171,10 @@ module.exports = {
     TEST_DATABASE_URL,
     assertTestDatabase,
     prepareTestDatabase,
+    joinWebCircleAsE2eUser,
     resetWebMemberships,
     seedWebFixtures,
+    setWebSeasonPresent,
     WEB_JOIN_CIRCLE,
     testDatabaseEnv,
 };
