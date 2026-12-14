@@ -268,7 +268,7 @@ describe('NotificationsService', () => {
                 }),
             );
             expect(bets.rankByYearAndCircle).toHaveBeenCalledWith('circle1', 2026);
-            expect(rows.map((r) => [r.userId, r.data])).toEqual([
+            expect(rows.map((r: { userId: string; data: unknown }) => [r.userId, r.data])).toEqual([
                 ['u1', { circleId: 'circle1', year: 2026 }],
                 ['u2', { circleId: 'circle1', year: 2026 }],
             ]);
