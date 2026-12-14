@@ -56,11 +56,4 @@ export default defineConfig({
     optimizeDeps: {
         include: ['@necroloto/shared/scoring'],
     },
-    build: {
-        // The shared package is a linked CJS workspace dep (outside node_modules),
-        // so rollup's commonjs transform must be told to cover it too.
-        commonjsOptions: {
-            include: [/node_modules/, /packages\/shared/],
-        },
-    },
 });
