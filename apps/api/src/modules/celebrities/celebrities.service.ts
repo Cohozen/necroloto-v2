@@ -88,18 +88,7 @@ export class CelebritiesService {
             const existing = await this.prisma.celebrity.findUnique({
                 where: { wikidataId: dto.wikidataId },
             });
-            if (existing) {
-                if (existing.status === 'REJECTED') {
-                    throw new ForbiddenException('Cette célébrité a déjà été refusée.');
-                }
-                // Another player's proposal stays private to them (and the admins).
-                if (existing.status === 'PENDING' && !isMine(existing)) {
-                    throw new ConflictException(
-                        'Cette célébrité est déjà proposée et attend sa validation.',
-                    );
-                }
-                return existing;
-            }
+            if (existing) return this.reusableWikidataRow(existing, viewerId);
         } else {
             const sameName = await this.prisma.celebrity.findMany({
                 where: { name: { equals: dto.name, mode: 'insensitive' } },
@@ -136,7 +125,7 @@ export class CelebritiesService {
                 const existing = await this.prisma.celebrity.findUnique({
                     where: { wikidataId: dto.wikidataId },
                 });
-                if (existing) return existing;
+                if (existing) return this.reusableWikidataRow(existing, viewerId);
             }
             throw error;
         }
@@ -154,6 +143,27 @@ export class CelebritiesService {
         }
         await this.recalculatePoints(celebrity.id);
         return this.prisma.celebrity.findUnique({ where: { id: celebrity.id } });
+    }
+
+    /**
+     * The row already holding a proposed Wikidata id, if the proposer may get it:
+     * approved, or their own proposal. Another player's proposal stays private to
+     * them (and the admins), a rejected one stays refused.
+     */
+    private reusableWikidataRow<T extends { status: string; proposedBy: string | null }>(
+        existing: T,
+        viewerId: string | null | undefined,
+    ): T {
+        if (existing.status === 'REJECTED') {
+            throw new ForbiddenException('Cette célébrité a déjà été refusée.');
+        }
+        const isMine = !!viewerId && existing.proposedBy === viewerId;
+        if (existing.status === 'PENDING' && !isMine) {
+            throw new ConflictException(
+                'Cette célébrité est déjà proposée et attend sa validation.',
+            );
+        }
+        return existing;
     }
 
     /** Admin: validate a proposed celebrity. Optionally enrich from Wikidata first. */
