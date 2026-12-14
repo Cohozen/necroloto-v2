@@ -5,9 +5,8 @@ export class CreateBetDto {
     @IsString()
     userId: string;
 
-    @IsOptional()
     @IsString()
-    circleId?: string;
+    circleId: string;
 
     @IsInt()
     @Min(MIN_BET_YEAR)

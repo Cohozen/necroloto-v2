@@ -319,7 +319,7 @@ export interface UpdateMemberRolePayload {
 export interface CreateBetPayload {
     userId: string;
     year: number;
-    circleId?: string;
+    circleId: string;
     celebrityIds?: string[];
 }
 

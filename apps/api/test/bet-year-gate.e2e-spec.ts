@@ -62,14 +62,16 @@ describe('Bets on a year without a season', () => {
         expect(await prisma.bet.count()).toBe(0);
     });
 
-    it('refuses a bet without a circle for a year without a season', async () => {
+    it('rejects a bet without a circle with 400', async () => {
         const { alice, diedThatYear } = await seed();
 
         await request(app.getHttpServer())
             .post('/bets')
             .set(TEST_CLERK_ID_HEADER, alice.clerkId)
             .send({ userId: alice.id, year: pastYear, celebrityIds: [diedThatYear.id] })
-            .expect(403);
+            .expect(400);
+
+        expect(await prisma.bet.count()).toBe(0);
     });
 
     it('refuses to edit an existing bet of a year without a season', async () => {

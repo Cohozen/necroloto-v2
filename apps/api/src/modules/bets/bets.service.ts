@@ -127,19 +127,15 @@ export class BetsService {
         if (betData.userId !== viewerId) {
             throw new ForbiddenException('A bet can only be created for yourself');
         }
-        if (betData.circleId) {
-            const membership = await this.prisma.membership.findFirst({
-                where: { circleId: betData.circleId, userId: viewerId },
-                select: { id: true },
-            });
-            if (!membership) throw new ForbiddenException('Not a member of this circle');
-        }
+        const membership = await this.prisma.membership.findFirst({
+            where: { circleId: betData.circleId, userId: viewerId },
+            include: { circle: true },
+        });
+        if (!membership) throw new ForbiddenException('Not a member of this circle');
+        const { circle } = membership;
 
         // Gate against the season phase + the circle's "new bets" flag.
-        const circle = betData.circleId
-            ? await this.prisma.circle.findUnique({ where: { id: betData.circleId } })
-            : null;
-        await this.assertCanBet(betData.year, 'create', circle?.allowNewBet);
+        await this.assertCanBet(betData.year, 'create', circle.allowNewBet);
 
         const ids = await this.resolveCelebrityIds(celebrityIds, viewerId);
         this.assertWithinCircleLimit(ids, circle);
@@ -181,14 +177,14 @@ export class BetsService {
         });
         if (!bet) throw new NotFoundException('Bet not found');
         if (bet.userId !== viewerId) throw new ForbiddenException('Not your bet');
-        if (bet.circleId) {
-            // A player removed from the circle keeps their old bet but may not edit it.
-            const membership = await this.prisma.membership.findFirst({
-                where: { circleId: bet.circleId, userId: viewerId },
-                select: { id: true },
-            });
-            if (!membership) throw new ForbiddenException('Not a member of this circle');
-        }
+        // Circle-less bets are V1 leftovers, kept read-only.
+        if (!bet.circleId) throw new ForbiddenException('This bet has no circle');
+        // A player removed from the circle keeps their old bet but may not edit it.
+        const membership = await this.prisma.membership.findFirst({
+            where: { circleId: bet.circleId, userId: viewerId },
+            select: { id: true },
+        });
+        if (!membership) throw new ForbiddenException('Not a member of this circle');
 
         // Gate against the season phase + the circle's "editable list" flag.
         await this.assertCanBet(bet.year, 'edit', bet.Circle?.allowEdit);
