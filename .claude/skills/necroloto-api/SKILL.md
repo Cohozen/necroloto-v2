@@ -227,7 +227,14 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
 - A job left `RUNNING`/`PENDING` at a restart (Railway redeploy) is **reconciled to `FAILED`** on
   boot (`onApplicationBootstrap`) — no resume.
 - Death detection (`DeathDetectionService`, daily `@Cron` at 4h + `POST /automation/detect-deaths`)
-  is wrapped in `JobsService.recordDeathScan` (`DEATH_SCAN` job). Both job types surface on
+  is wrapped in `JobsService.recordDeathScan` (`DEATH_SCAN` job). The tracked Q-ids are checked in
+  batches of `WIKIDATA_IDS_PER_REQUEST` (50, `wikidata/wikidata.constants.ts`): a failed batch is
+  logged and counted in `failed`, the deaths of the other batches are recorded right away. A
+  successful scan stores `failed` and `processed = checked - failed`; when **every** batch failed,
+  `run()` throws `DeathScanFailedError` (`jobs/death-scan-failed.error.ts`, carries the counts) and
+  the `FAILED` row keeps `total`/`failed`. `WikidataService.fetchJson` throws
+  `Wikidata API error: <code>` on an HTTP 200 body carrying a MediaWiki `error` (search, enrich,
+  labels alike), so such a body is never read as an empty batch. Both job types surface on
   `GET /jobs` (`/admin/automation`). The bulk-enrich endpoint lives on `JobsController` to keep
   module deps one-directional (`JobsModule` → `CelebritiesModule`).
 

@@ -102,8 +102,9 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
 
 `useSeasonYear()` (active season's `year`, falling back to `new Date().getFullYear()` while
 loading) drives `/dashboard`, the draft and the leaderboard; `useSeasonYearTabs()` builds the
-leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview keeps
-`new Date().getFullYear()` (cosmetic only).
+leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview and the potential points of a
+living celebrity (`celebrityPoints` in `adapters.ts`) use the UTC year, like the scoring; ages come
+from `ageInYears` of `@necroloto/shared/scoring`.
 
 ## Screens
 
@@ -186,7 +187,8 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
     dates, client-side ordering check; the server is the authority). Status badge via
     `seasonStatus` (`upcoming` / `open` / `bets-open` / `closed`).
   - **Automation** (`/admin/automation`): `useRecentJobs` (`GET /jobs`, refetch 5s), status badges
-    (`SYNC_JOB_STATUS_*` in `types/job.ts`), "Lancer le scan" → `useDetectDeaths`.
+    (`SYNC_JOB_STATUS_*` in `types/job.ts`), "Lancer le scan" → `useDetectDeaths`. A `DEATH_SCAN` row appends "· N non vérifiée(s)" when its
+    `failed` > 0.
 
 ## PWA + Web Push
 

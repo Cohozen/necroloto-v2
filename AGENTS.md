@@ -62,8 +62,9 @@ Railway, web on Vercel, **a push on `main` deploys both**.
   gates prod only once Railway "Wait for CI" and Vercel Deployment Checks are on
   (`apps/api/DEPLOY.md`), so a red CI then means no deploy. Biome also formats YAML (2-space
   indent): a 4-space workflow fails `pnpm lint`.
-- Integration checks (need `apps/api/.env`, run against the **local** Supabase, mostly read-only):
-  `node apps/api/scripts/verify-phase3.mjs`, `verify-auth.mjs`, `verify-storage.mjs`,
+- Integration checks (need `apps/api/.env`, run against the **local** Supabase, mostly read-only),
+  **run from `apps/api`** (`dotenv` reads `.env` from the current folder; from the root they fail
+  with ECONNREFUSED): `node scripts/verify-phase3.mjs`, `verify-auth.mjs`, `verify-storage.mjs`,
   `verify-jobs.mjs`, `verify-wikidata.mjs` (needs `dist/`, i.e. `pnpm --filter necroloto-api build`
   first). `verify-facets.mjs` enriches a sample from Wikidata and checks the facet filters; doubles
   as a local backfill helper (also needs `dist/`). `verify-enrich.mjs` and

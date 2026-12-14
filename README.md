@@ -178,7 +178,7 @@ Deux crons quotidiens (heure du serveur), volontairement décalés :
 
 | Cron | Heure | Service | Rôle |
 |---|---|---|---|
-| `EVERY_DAY_AT_4AM` | 4 h | `DeathDetectionService` (`modules/automation`) | **Détection des décès** : interroge Wikidata pour toutes les célébrités *suivies mais vivantes* (`wikidataId != null` et `death == null`), enregistre les nouveaux décès, rescore et émet l'event `celebrity.died`. Idempotent. |
+| `EVERY_DAY_AT_4AM` | 4 h | `DeathDetectionService` (`modules/automation`) | **Détection des décès** : interroge Wikidata pour toutes les célébrités *suivies mais vivantes* (`wikidataId != null` et `death == null`), interroge par lots de 50 (un lot en échec est compté « non vérifié » ; le scan n'échoue que si tous les lots échouent), enregistre les nouveaux décès, rescore et émet l'event `celebrity.died`. Idempotent. |
 | `0 5 * * *` | 5 h | `SeasonSchedulerService` (`modules/seasons`) | **Jalons de saison** : transforme les transitions de dates en events. Curseur monotone `Season.notifiedMilestone` (ouverture des paris → ouverture → fermeture, chaque jalon **une seule fois**) + **rappel « paris bientôt fermés »** ~3 j avant `betEndDate` (une fois via `Season.betsClosingNotifiedAt`). |
 
 La détection des décès est aussi déclenchable **manuellement** par un admin via
