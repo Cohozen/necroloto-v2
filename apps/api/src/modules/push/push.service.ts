@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import * as webpush from 'web-push';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { SubscribeDto } from './dto/subscribe.dto';
+import { MAX_PUSH_SUBSCRIPTIONS_PER_USER, PUSH_SEND_TIMEOUT_MS } from './push.constants';
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY ?? '';
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY ?? '';
@@ -42,7 +43,11 @@ export class PushService implements OnModuleInit {
         return { publicKey: VAPID_PUBLIC_KEY };
     }
 
-    /** Stores (or refreshes) a browser subscription for the current user. */
+    /**
+     * Stores (or refreshes) a browser subscription for the current user. An
+     * endpoint already stored moves to the caller: it is the same browser signed
+     * into another account. Only the newest devices of a player are kept.
+     */
     async subscribe(userId: string | null, dto: SubscribeDto, userAgent?: string): Promise<void> {
         if (!userId) return;
         await this.prisma.pushSubscription.upsert({
@@ -56,6 +61,17 @@ export class PushService implements OnModuleInit {
             },
             update: { userId, p256dh: dto.keys.p256dh, auth: dto.keys.auth, userAgent },
         });
+        const overflow = await this.prisma.pushSubscription.findMany({
+            where: { userId },
+            orderBy: { createdAt: 'desc' },
+            skip: MAX_PUSH_SUBSCRIPTIONS_PER_USER,
+            select: { id: true },
+        });
+        if (overflow.length > 0) {
+            await this.prisma.pushSubscription.deleteMany({
+                where: { id: { in: overflow.map((sub) => sub.id) } },
+            });
+        }
     }
 
     /** Removes a subscription by endpoint (ownership enforced via the user). */
@@ -88,6 +104,7 @@ export class PushService implements OnModuleInit {
                                 keys: { p256dh: sub.p256dh, auth: sub.auth },
                             },
                             body,
+                            { timeout: PUSH_SEND_TIMEOUT_MS },
                         );
                     } catch (error) {
                         const { statusCode, body } = error as {
@@ -98,7 +115,8 @@ export class PushService implements OnModuleInit {
                             stale.push(sub.endpoint);
                         } else {
                             this.logger.warn(
-                                `push send failed (${statusCode ?? '?'}) for ${sub.endpoint}: ${body ?? (error as Error).message}`,
+                                // The endpoint is a bearer capability: log its service only.
+                                `push send failed (${statusCode ?? '?'}) for ${new URL(sub.endpoint).origin}: ${body ?? (error as Error).message}`,
                             );
                         }
                     }
