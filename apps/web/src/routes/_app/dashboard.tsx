@@ -11,13 +11,13 @@ import { SectionLoader } from '@/components/feedback/SectionLoader';
 import { nextCountdownTarget, toCircleSummary, toDeathFeedEntry } from '@/lib/api/adapters';
 import { useCurrentUser } from '@/lib/api/currentUser';
 import {
-    MAX_BET_CELEBRITIES,
     useCircleSummaries,
     useDeathFeed,
     useSeasons,
     useSeasonYear,
     useUserBets,
 } from '@/lib/api/queries';
+import { DEFAULT_BET_CELEBRITIES } from '@/lib/circles/betLimit';
 
 export const Route = createFileRoute('/_app/dashboard')({
     component: Dashboard,
@@ -63,11 +63,15 @@ function Dashboard() {
         const yearBets = (betsQuery.data ?? []).filter((bet) => bet.year === year);
         const firstCircleId = circles[0]?.id;
         const bet = yearBets.find((b) => b.circleId === firstCircleId) ?? yearBets[0];
+        // The summaries are refetched after a settings change, the bets cache may not be.
+        const summaries = summariesQuery.data ?? [];
+        const circle = summaries.find((c) => c.id === bet?.circleId) ?? summaries[0];
         return {
             selectedCount: bet?.CelebritiesOnBet.length ?? 0,
             circleName: bet?.Circle?.name,
+            total: circle?.maxBetCelebrities ?? DEFAULT_BET_CELEBRITIES,
         };
-    }, [betsQuery.data, circles, year]);
+    }, [betsQuery.data, summariesQuery.data, circles, year]);
 
     return (
         <div className="mx-auto w-full max-w-6xl p-4 md:p-6">
@@ -116,7 +120,7 @@ function Dashboard() {
                     <BetProgressCard
                         year={year}
                         selected={currentBet.selectedCount}
-                        total={MAX_BET_CELEBRITIES}
+                        total={currentBet.total}
                         closesLabel="clôture 31 déc."
                         circleName={currentBet.circleName}
                     />

@@ -184,6 +184,8 @@ export interface ApiCircle {
     allowNewBet: boolean;
     allowEdit: boolean;
     betsVisible: boolean;
+    /** Most celebrities a bet of this circle may list. */
+    maxBetCelebrities: number;
     createdAt: string;
     updatedAt: string;
     memberships?: ApiMembership[];
@@ -215,6 +217,8 @@ export interface CircleSummaryDto {
     allowEdit: boolean;
     /** Whether new bets may still be created in this circle. */
     allowNewBet: boolean;
+    /** Most celebrities a bet of this circle may list. */
+    maxBetCelebrities: number;
     /** Whether the season's betting window is currently open for this year. */
     bettingOpen: boolean;
     /** Lifecycle phase of the season for this year (drives the draft UI). */
@@ -281,6 +285,8 @@ export interface CreateCirclePayload {
     allowEdit?: boolean;
     /** Whether members see each other's picks once the season is revealed. */
     betsVisible?: boolean;
+    /** Most celebrities a bet of the circle may list (API default 50). */
+    maxBetCelebrities?: number;
     /** Clerk-resolved creator user id; the API adds the ADMIN membership. */
     creatorUserId: string;
 }
@@ -303,6 +309,7 @@ export interface UpdateCirclePayload {
     allowNewBet?: boolean;
     allowEdit?: boolean;
     betsVisible?: boolean;
+    maxBetCelebrities?: number;
 }
 
 export interface UpdateMemberRolePayload {

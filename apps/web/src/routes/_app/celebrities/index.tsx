@@ -19,7 +19,6 @@ import { Input } from '@/components/ui/input';
 import { toCelebritySummary } from '@/lib/api/adapters';
 import { useCurrentUser } from '@/lib/api/currentUser';
 import {
-    MAX_BET_CELEBRITIES,
     useCatalogueCelebrities,
     useCircleSummaries,
     useCreateBet,
@@ -28,12 +27,11 @@ import {
     useUserBets,
 } from '@/lib/api/queries';
 import type { ApiBet, CelebrityFilterValues, CircleSummaryDto } from '@/lib/api/types';
+import { DEFAULT_BET_CELEBRITIES } from '@/lib/circles/betLimit';
 
 export const Route = createFileRoute('/_app/celebrities/')({
     component: Catalogue,
 });
-
-const TOTAL = MAX_BET_CELEBRITIES;
 
 function Catalogue() {
     const { user } = useCurrentUser();
@@ -103,6 +101,9 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
     const catalogueQuery = useCatalogueCelebrities({ search: debouncedQuery, filters });
 
     const selectedCircle = circles.find((c) => c.id === circleId);
+    const total = selectedCircle?.maxBetCelebrities ?? DEFAULT_BET_CELEBRITIES;
+    // A bet saved before the admin lowered the limit keeps its picks until the player trims it.
+    const excess = Math.max(selected.size - total, 0);
     // Lock follows the season phase: during the betting window everyone edits
     // freely; once the season is open it needs the circle "rallonge" flag
     // (allowEdit to finish an existing bet, allowNewBet to start one); before /
@@ -148,7 +149,7 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
         setSelected((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id);
-            else if (next.size < TOTAL) next.add(id);
+            else if (next.size < total) next.add(id);
             return next;
         });
     };
@@ -157,7 +158,7 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
     // catalogue refetches in the background to surface its pending card).
     const addToSelection = (id: string) => {
         setSelected((prev) => {
-            if (prev.has(id) || prev.size >= TOTAL) return prev;
+            if (prev.has(id) || prev.size >= total) return prev;
             const next = new Set(prev);
             next.add(id);
             return next;
@@ -180,7 +181,7 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
     }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
     const isSaving = createBet.isPending || replaceBet.isPending;
-    const canSave = !!circleId && selected.size > 0 && !isSaving && !locked;
+    const canSave = !!circleId && selected.size > 0 && excess === 0 && !isSaving && !locked;
 
     const handleValidate = () => {
         if (!canSave || !circleId) return;
@@ -270,6 +271,12 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
                 </p>
             )}
 
+            {!locked && excess > 0 && (
+                <p className="rounded-xl border border-coral/40 bg-coral/10 px-3.5 py-2.5 text-[13px] text-coral">
+                    Ce cercle limite les paris à {total} célébrités : retirez-en {excess}.
+                </p>
+            )}
+
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {cards.map((celebrity) => (
                     <CelebrityCard
@@ -300,7 +307,7 @@ function DraftScreen({ userId, year, bets, circles }: DraftScreenProps) {
 
             <DraftTray
                 selected={selected.size}
-                total={TOTAL}
+                total={total}
                 onValidate={handleValidate}
                 saving={isSaving}
                 disabled={!canSave}

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { AlertTriangle, Check, Eye, Globe, Lock, Ticket, Users, WalletCards } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { BetLimitField } from '@/components/circles/BetLimitField';
 import { ChoiceCard } from '@/components/circles/ChoiceCard';
 import { CircleAdminHeader } from '@/components/circles/CircleAdminHeader';
 import { DangerZone } from '@/components/circles/DangerZone';
@@ -11,12 +12,14 @@ import { PageLoader } from '@/components/feedback/PageLoader';
 import { Button } from '@/components/ui/button';
 import { useCurrentUser } from '@/lib/api/currentUser';
 import {
+    useActiveSeason,
     useCircleDetail,
     useDeleteCircle,
     useLeaveCircle,
     useUpdateCircle,
 } from '@/lib/api/queries';
 import type { ApiCircle } from '@/lib/api/types';
+import { isBetLimitEditable, parseBetLimit } from '@/lib/circles/betLimit';
 
 export const Route = createFileRoute('/_app/circles/$id/settings')({
     component: CircleSettings,
@@ -53,6 +56,7 @@ function SettingsForm({ circle }: { circle: ApiCircle }) {
     const updateCircle = useUpdateCircle(circle.id);
     const deleteCircle = useDeleteCircle();
     const leaveCircle = useLeaveCircle();
+    const { data: activeSeason } = useActiveSeason();
 
     const [name, setName] = useState(circle.name);
     const [visibility, setVisibility] = useState<'private' | 'public'>(
@@ -61,6 +65,10 @@ function SettingsForm({ circle }: { circle: ApiCircle }) {
     const [allowNewBet, setAllowNewBet] = useState(circle.allowNewBet);
     const [allowEdit, setAllowEdit] = useState(circle.allowEdit);
     const [betsVisible, setBetsVisible] = useState(circle.betsVisible);
+    const [betLimitInput, setBetLimitInput] = useState(String(circle.maxBetCelebrities));
+    const betLimit = parseBetLimit(betLimitInput);
+
+    const betLimitEditable = isBetLimitEditable(activeSeason, allowEdit);
 
     const members = circle.memberships?.length ?? 0;
     const myMembership = circle.memberships?.find((m) => m.userId === user?.id);
@@ -69,7 +77,12 @@ function SettingsForm({ circle }: { circle: ApiCircle }) {
     const isSoleAdmin = myMembership?.role === 'ADMIN' && adminCount === 1;
 
     const trimmedName = name.trim();
-    const canSubmit = trimmedName.length > 0 && !updateCircle.isPending;
+    // Sent only when changed: a stale form must not restore another admin's limit, and a
+    // locked field is left out since the API refuses a change outside the window.
+    const betLimitChanged =
+        betLimitEditable && betLimit !== null && betLimit !== circle.maxBetCelebrities;
+    const betLimitValid = !betLimitEditable || betLimit !== null;
+    const canSubmit = trimmedName.length > 0 && betLimitValid && !updateCircle.isPending;
 
     const handleSave = () => {
         if (!canSubmit) return;
@@ -79,6 +92,7 @@ function SettingsForm({ circle }: { circle: ApiCircle }) {
             allowNewBet,
             allowEdit,
             betsVisible,
+            maxBetCelebrities: betLimitChanged ? betLimit : undefined,
         });
     };
 
@@ -184,6 +198,17 @@ function SettingsForm({ circle }: { circle: ApiCircle }) {
                         description="Chacun voit sur qui les autres ont parié, une fois la saison ouverte (les paris restent secrets pendant la période de paris)"
                         checked={betsVisible}
                         onCheckedChange={setBetsVisible}
+                    />
+                    <BetLimitField
+                        value={betLimitEditable ? betLimitInput : String(circle.maxBetCelebrities)}
+                        onChange={setBetLimitInput}
+                        disabled={!betLimitEditable}
+                        invalid={betLimitEditable && betLimit === null}
+                        hint={
+                            betLimitEditable
+                                ? 'Un pari déjà plus long devra être réduit à son prochain enregistrement'
+                                : 'Modifiable pendant la période de paris, ou en saison avec « Liste modifiable » actif'
+                        }
                     />
                 </div>
 

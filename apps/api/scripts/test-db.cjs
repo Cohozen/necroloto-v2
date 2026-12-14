@@ -167,7 +167,77 @@ async function resetWebMemberships() {
     }
 }
 
+/** Sets the fixture circle's per-circle bet limit. */
+async function setWebCircleBetLimit(limit) {
+    await withTestClient(async (client) => {
+        await client.query(`UPDATE "Circle" SET "maxBetCelebrities" = $1 WHERE code = $2`, [
+            limit,
+            WEB_JOIN_CIRCLE.code,
+        ]);
+    });
+}
+
+/** Makes the e2e account an ADMIN of the fixture circle (the settings screen needs it). */
+async function makeE2eUserWebCircleAdmin() {
+    await withTestClient(async (client) => {
+        await client.query(
+            `UPDATE "Membership" SET role = 'ADMIN'
+             WHERE "userId" IN (SELECT id FROM "User" WHERE "clerkId" <> 'seed-circle-owner')`,
+        );
+    });
+}
+
+/** A bet of the e2e account in the fixture circle (current year) holding the first `count` fixture celebrities. */
+async function seedE2eUserWebBet(count) {
+    await withTestClient(async (client) => {
+        const bet = await client.query(
+            `INSERT INTO "Bet" (id, "userId", "circleId", year, "updatedAt")
+             SELECT gen_random_uuid(), u.id, c.id, extract(year from now() at time zone 'utc'), now()
+             FROM "User" u, "Circle" c
+             WHERE u."clerkId" <> 'seed-circle-owner' AND c.code = $1 RETURNING id`,
+            [WEB_JOIN_CIRCLE.code],
+        );
+        await client.query(
+            `INSERT INTO "CelebritiesOnBet" ("betId", "celebrityId", "updatedAt")
+             SELECT $1, id, now() FROM "Celebrity" ORDER BY name LIMIT $2`,
+            [bet.rows[0].id, count],
+        );
+    });
+}
+
+/** Resets what the bet-limit specs wrote: bets, limit and the e2e account's role. */
+async function resetWebBetLimit() {
+    await withTestClient(async (client) => {
+        await client.query('TRUNCATE "CelebritiesOnBet", "Bet" CASCADE');
+        await client.query(
+            `UPDATE "Membership" SET role = 'MEMBER'
+             WHERE "userId" IN (SELECT id FROM "User" WHERE "clerkId" <> 'seed-circle-owner')`,
+        );
+        await client.query(`UPDATE "Circle" SET "maxBetCelebrities" = 50 WHERE code = $1`, [
+            WEB_JOIN_CIRCLE.code,
+        ]);
+    });
+}
+
+/** Deletes the circles a spec created (every circle but the fixture one). */
+async function deleteWebCreatedCircles() {
+    await withTestClient(async (client) => {
+        await client.query(
+            `DELETE FROM "Membership" WHERE "circleId" IN (SELECT id FROM "Circle" WHERE code IS DISTINCT FROM $1)`,
+            [WEB_JOIN_CIRCLE.code],
+        );
+        await client.query(`DELETE FROM "Circle" WHERE code IS DISTINCT FROM $1`, [
+            WEB_JOIN_CIRCLE.code,
+        ]);
+    });
+}
+
 module.exports = {
+    deleteWebCreatedCircles,
+    makeE2eUserWebCircleAdmin,
+    resetWebBetLimit,
+    seedE2eUserWebBet,
+    setWebCircleBetLimit,
     TEST_DATABASE_URL,
     assertTestDatabase,
     prepareTestDatabase,

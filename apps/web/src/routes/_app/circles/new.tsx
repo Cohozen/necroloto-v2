@@ -11,12 +11,14 @@ import {
     Zap,
 } from 'lucide-react';
 import { useState } from 'react';
+import { BetLimitField } from '@/components/circles/BetLimitField';
 import { ChoiceCard } from '@/components/circles/ChoiceCard';
 import { SettingToggleRow } from '@/components/circles/SettingToggleRow';
 import { Button } from '@/components/ui/button';
 import { seasonStatus } from '@/lib/api/adapters';
 import { useCurrentUser } from '@/lib/api/currentUser';
 import { useActiveSeason, useCreateCircle } from '@/lib/api/queries';
+import { DEFAULT_BET_CELEBRITIES, parseBetLimit } from '@/lib/circles/betLimit';
 import { SEASON_STATUS_LABEL } from '@/types/season';
 
 export const Route = createFileRoute('/_app/circles/new')({
@@ -39,16 +41,19 @@ function CreateCircle() {
     const [allowNewBet, setAllowNewBet] = useState(true);
     const [allowEdit, setAllowEdit] = useState(false);
     const [betsVisible, setBetsVisible] = useState(true);
+    const [betLimitInput, setBetLimitInput] = useState(String(DEFAULT_BET_CELEBRITIES));
+    const betLimit = parseBetLimit(betLimitInput);
 
     // The "rallonge" (allowEdit) only matters once bets are closed — during the
     // open betting window everyone edits freely, so the toggle is locked then.
     const betsOpen = activeSeason ? seasonStatus(activeSeason) === 'bets-open' : false;
 
     const trimmedName = name.trim();
-    const canSubmit = !!user && trimmedName.length > 0 && !createCircle.isPending;
+    const canSubmit =
+        !!user && trimmedName.length > 0 && betLimit !== null && !createCircle.isPending;
 
     const handleSubmit = () => {
-        if (!canSubmit || !user) return;
+        if (!canSubmit || !user || betLimit === null) return;
         createCircle.mutate(
             {
                 name: trimmedName,
@@ -56,6 +61,7 @@ function CreateCircle() {
                 allowNewBet,
                 allowEdit: betsOpen ? false : allowEdit,
                 betsVisible,
+                maxBetCelebrities: betLimit,
                 creatorUserId: user.id,
             },
             {
@@ -185,6 +191,11 @@ function CreateCircle() {
                         description="Chacun voit sur qui les autres ont parié"
                         checked={betsVisible}
                         onCheckedChange={setBetsVisible}
+                    />
+                    <BetLimitField
+                        value={betLimitInput}
+                        onChange={setBetLimitInput}
+                        invalid={betLimit === null}
                     />
                 </div>
 
