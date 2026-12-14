@@ -31,7 +31,9 @@ const dateFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyl
 /** One-line summary of a job's outcome, by type. */
 function jobSummary(job: SyncJob): string {
     if (job.type === 'DEATH_SCAN') {
-        return `${job.total} suivie${job.total > 1 ? 's' : ''} · ${job.succeeded} décès détecté${job.succeeded > 1 ? 's' : ''}`;
+        const base = `${job.total} suivie${job.total > 1 ? 's' : ''} · ${job.succeeded} décès détecté${job.succeeded > 1 ? 's' : ''}`;
+        if (job.failed === 0) return base;
+        return `${base} · ${job.failed} non vérifiée${job.failed > 1 ? 's' : ''}`;
     }
     const base = `${job.processed}/${job.total} traitée${job.total > 1 ? 's' : ''}`;
     return job.failed > 0 ? `${base} · ${job.failed} échec(s)` : base;
