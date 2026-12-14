@@ -1,10 +1,10 @@
 // Generates the favicon assets from the Necroloto brand mark (the neon
 // "space invader" rendered in the TopBar Logo — see src/components/layout/Logo.tsx).
 // Pure Node (zlib for PNG) so it needs no extra deps. Run: node scripts/generate-favicon.mjs
-import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -44,6 +44,7 @@ function buildSvg() {
             ),
     ).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" width="${side}" height="${side}">
+  <title>Necroloto</title>
   <defs>
     <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="0.5" result="b"/>

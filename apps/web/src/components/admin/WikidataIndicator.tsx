@@ -11,7 +11,7 @@ interface WikidataIndicatorProps {
 export function WikidataIndicator({ linked, className }: WikidataIndicatorProps) {
     const label = linked ? 'Lié à Wikidata' : 'Sans Wikidata';
     if (!linked) return null;
-    
+
     return (
         <span
             role="img"
