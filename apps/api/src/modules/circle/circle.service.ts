@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { BetsService } from '../bets/bets.service';
 import { type MembershipCreatedEvent, NotificationEvents } from '../notifications/events';
 import { type SeasonPhase, SeasonsService } from '../seasons/seasons.service';
+import { publicUserSelect } from '../users/public-user.select';
 import { AddMemberDto } from './dto/add-member.dto';
 import { CreateCircleDto } from './dto/create-circle.dto';
 import { UpdateCircleDto } from './dto/update-circle.dto';
@@ -50,17 +51,15 @@ export interface CircleSummary {
     podium: PodiumSlot[];
 }
 
-/** Best display name for a user (username → full name → email local part). */
+/** Best display name for a user (username → full name). The email stays private. */
 function displayName(user: {
     username: string | null;
     firstname: string | null;
     lastname: string | null;
-    email: string | null;
 }): string {
     if (user.username) return user.username;
     const full = [user.firstname, user.lastname].filter(Boolean).join(' ').trim();
     if (full) return full;
-    if (user.email) return user.email.split('@')[0];
     return 'Joueur';
 }
 
@@ -94,7 +93,7 @@ export class CircleService {
             include: {
                 memberships: {
                     include: {
-                        user: true,
+                        user: { select: publicUserSelect },
                     },
                 },
             },
@@ -179,7 +178,7 @@ export class CircleService {
             include: {
                 memberships: {
                     include: {
-                        user: true,
+                        user: { select: publicUserSelect },
                     },
                 },
             },
@@ -238,7 +237,7 @@ export class CircleService {
             include: {
                 memberships: {
                     include: {
-                        user: true,
+                        user: { select: publicUserSelect },
                     },
                 },
             },
@@ -253,7 +252,7 @@ export class CircleService {
                 role: dto.role || 'MEMBER',
             },
             include: {
-                user: true,
+                user: { select: publicUserSelect },
                 circle: true,
             },
         });
@@ -274,7 +273,7 @@ export class CircleService {
             },
             data: { role: dto.role },
             include: {
-                user: true,
+                user: { select: publicUserSelect },
                 circle: true,
             },
         });

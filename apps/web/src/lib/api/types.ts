@@ -25,6 +25,9 @@ export interface ApiUser {
     updatedAt: string;
 }
 
+/** Another player as any shared payload carries them: no email, no Clerk id. */
+export type ApiPublicUser = Pick<ApiUser, 'id' | 'username' | 'firstname' | 'lastname' | 'image'>;
+
 /** Lifecycle of a celebrity entry (mirrors the Prisma `CelebrityStatus`). */
 export type CelebrityProposalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -78,7 +81,7 @@ export interface ApiBettorEntry {
         userId: string;
         circleId: string | null;
         year: number;
-        user: ApiUser;
+        user: ApiPublicUser;
         Circle: ApiCircle | null;
     };
 }
@@ -150,7 +153,7 @@ export interface ApiBet {
     year: number;
     createdAt: string;
     updatedAt: string;
-    user: ApiUser;
+    user: ApiPublicUser;
     Circle: ApiCircle | null;
     CelebritiesOnBet: ApiCelebritiesOnBet[];
 }
@@ -168,7 +171,7 @@ export interface ApiMembership {
     circleId: string;
     role: MembershipRole;
     joinedAt: string;
-    user?: ApiUser;
+    user?: ApiPublicUser;
     circle?: ApiCircle;
 }
 

@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { type MembershipCreatedEvent, NotificationEvents } from '../notifications/events';
+import { publicUserSelect } from '../users/public-user.select';
 import { CreateMembershipDto } from './dto/create-membership.dto';
 
 @Injectable()
@@ -27,7 +28,7 @@ export class MembershipService {
         const membership = await this.prisma.membership.create({
             data: { userId, circleId, role: 'MEMBER' },
             include: {
-                user: true,
+                user: { select: publicUserSelect },
                 circle: true,
             },
         });

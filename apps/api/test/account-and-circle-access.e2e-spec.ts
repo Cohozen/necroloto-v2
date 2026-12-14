@@ -51,7 +51,8 @@ describe('Account and circle access', () => {
             const user = await prisma.user.findUniqueOrThrow({
                 where: { clerkId: 'clerk_newcomer' },
             });
-            expect(user.email).toBe('newcomer@example.test');
+            // No CLERK_SECRET_KEY in e2e: Clerk verifies nothing, so the email is not kept.
+            expect(user.email).toBeNull();
         });
 
         it('refuses to provision a row under another Clerk id', async () => {

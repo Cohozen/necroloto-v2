@@ -10,6 +10,7 @@ import {
 } from '../notifications/events';
 import { SeasonsService } from '../seasons/seasons.service';
 import { StorageService } from '../storage/storage.service';
+import { publicUserSelect } from '../users/public-user.select';
 import { WikidataService, type WikidataSummary } from '../wikidata/wikidata.service';
 import { CreateCelebrityDto } from './dto/create-celebrity.dto';
 import { ProposeCelebrityDto } from './dto/propose-celebrity.dto';
@@ -404,7 +405,10 @@ export class CelebritiesService {
                     include: {
                         bet: {
                             // Never the invite code: a former member still sees their own bet.
-                            include: { user: true, Circle: { omit: { code: true } } },
+                            include: {
+                                user: { select: publicUserSelect },
+                                Circle: { omit: { code: true } },
+                            },
                         },
                     },
                 },

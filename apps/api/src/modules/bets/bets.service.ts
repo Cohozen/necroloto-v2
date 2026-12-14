@@ -10,12 +10,13 @@ import { Prisma } from '@/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CelebritiesService } from '../celebrities/celebrities.service';
 import { SeasonsService } from '../seasons/seasons.service';
+import { publicUserSelect } from '../users/public-user.select';
 import { CreateBetDto } from './dto/create-bet.dto';
 
 export type SortByRank = 'points' | 'death';
 
 const betInclude = {
-    user: true,
+    user: { select: publicUserSelect },
     Circle: true,
     CelebritiesOnBet: { include: { celebrity: true } },
 } as const;
@@ -261,7 +262,7 @@ export class BetsService {
         return this.prisma.bet.findUnique({
             where: { id },
             include: {
-                user: true,
+                user: { select: publicUserSelect },
                 Circle: true,
                 CelebritiesOnBet: {
                     include: {

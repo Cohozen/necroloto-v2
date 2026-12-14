@@ -36,20 +36,24 @@ export class UsersService {
         // or the same verified email may already exist under a *different* clerkId
         // (e.g. a prod row cloned locally, or a Clerk instance migration). In that
         // case we relink the existing row instead of hitting the unique(email)
-        // constraint. The email in the body is client-supplied: relink only when
-        // Clerk itself reports that address as verified for this account.
+        // constraint.
         const existingByClerk = await this.prisma.user.findUnique({
             where: { clerkId: createUserDto.clerkId },
         });
         if (existingByClerk) return existingByClerk;
+
+        // The email in the body is client-supplied: it is kept, and may relink an
+        // existing row, only when Clerk itself reports it verified for this account.
+        const email = createUserDto.email?.toLowerCase();
+        const verified = email ? await this.verifiedEmails(viewerClerkId) : [];
+        const verifiedEmail = email && verified.includes(email) ? createUserDto.email : null;
 
         if (createUserDto.email) {
             const existingByEmail = await this.prisma.user.findUnique({
                 where: { email: createUserDto.email },
             });
             if (existingByEmail) {
-                const verified = await this.verifiedEmails(viewerClerkId);
-                if (!verified.includes(createUserDto.email.toLowerCase())) {
+                if (!verifiedEmail) {
                     throw new ConflictException('This email belongs to another account');
                 }
                 return this.prisma.user.update({
@@ -67,7 +71,7 @@ export class UsersService {
         }
 
         const created = await this.prisma.user.create({
-            data: createUserDto,
+            data: { ...createUserDto, email: verifiedEmail },
         });
         // Genuinely new player (not a re-login or email relink) → welcome them.
         this.events.emit(NotificationEvents.UserWelcomed, {

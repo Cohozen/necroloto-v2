@@ -27,6 +27,7 @@ import type {
     ApiCelebrityDetail,
     ApiCelebrityListItem,
     ApiMembership,
+    ApiPublicUser,
     ApiSeason,
     ApiUser,
     CircleSummaryDto,
@@ -46,7 +47,7 @@ export function initialsOf(name: string): string {
 
 /** Best display name for a user (username → full name → email local part). */
 export function userDisplayName(
-    user: Pick<ApiUser, 'username' | 'firstname' | 'lastname' | 'email'>,
+    user: Pick<ApiUser, 'username' | 'firstname' | 'lastname'> & { email?: string | null },
 ): string {
     if (user.username) return user.username;
     const full = [user.firstname, user.lastname].filter(Boolean).join(' ').trim();
@@ -81,7 +82,7 @@ export function toCircleMember(
     currentUserId: string | undefined,
     creatorUserId: string | undefined,
 ): CircleMember {
-    const user = membership.user as ApiUser;
+    const user = membership.user as ApiPublicUser;
     const name = userDisplayName(user);
     return {
         id: user.id,
