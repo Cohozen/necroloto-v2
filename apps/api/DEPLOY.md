@@ -10,7 +10,7 @@ pour embarquer `@necroloto/shared`). Config dans `railway.json` :
 - **pre-deploy** : `pnpm exec prisma migrate deploy` (applique les migrations en attente, idempotent)
 - **start** : `node dist/src/main.js`
 
-L'image tourne en utilisateur `node` (non root), avec `COREPACK_HOME=/corepack` pour que le `pnpm exec` du
+L'image part de `node:24-bookworm-slim` et tourne en utilisateur `node` (non root), avec `COREPACK_HOME=/corepack` pour que le `pnpm exec` du
 pre-deploy retrouve pnpm. Le rate limiting (plafond global par compte et budgets par route) est en mémoire, par instance : il suppose une seule instance.
 
 ### Variables d'environnement
@@ -31,6 +31,9 @@ pre-deploy retrouve pnpm. Le rate limiting (plafond global par compte et budgets
 
 ### Vérifier
 
+- Image en local : `docker build` depuis la racine, puis `docker run` en passant les variables avec
+  `-e` (pas `--env-file` : il rejette `apps/api/.env` à cause de la clé PEM multi-ligne) et en
+  remplaçant `127.0.0.1` par `host.docker.internal` dans les URL de base et de Supabase.
 - Healthcheck : `GET /` doit répondre `Hello World!` (route non protégée).
 - `GET /celebrities` sans token → `401` (garde Clerk active).
 - Logs de pre-deploy : « All migrations have been successfully applied » (ou « No pending migrations »).

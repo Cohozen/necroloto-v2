@@ -58,8 +58,6 @@ non câblé côté web.
 - `pnpm audit` : 7 avis restants, outillage de dev sous jest / `@nestjs/cli` et `effect` tiré par la
   CLI Prisma 7 ; corrigé seulement dans Prisma 8 (encore en RC), à migrer à sa sortie stable.
 - TypeScript 7 bloqué tant que `ts-jest` exige `typescript <7`.
-- Image de prod en Node 22 alors que le dev et les tests de l'API exigent Node ≥ 24.9 : envisager de
-  passer l'image à Node 24.
 - Couverture de tests à compléter : 17 specs e2e API et 5 Playwright, mais rien sur
   `NotificationsService`, le scheduler de saison, la détection de décès ni les jobs ; pas de tests
   unitaires côté web et seulement 4 tests de scoring.

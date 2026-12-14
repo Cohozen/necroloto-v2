@@ -45,8 +45,9 @@ necroloto-v2/
 
 ## Prérequis
 
-- Node ≥ 24.9 en local (les suites de tests de l'API chargent les paquets NestJS 12, ESM-only, via
-  `--experimental-vm-modules` ; la prod tourne sur `node:22-bookworm-slim`, Node ≥ 22.12 suffit au runtime)
+- Node 24, au minimum 24.15 (`engines` : `^24.15.0 || >=26.0.0`) en local comme en prod (image
+  `node:24-bookworm-slim`) : l'API charge les paquets NestJS 12, ESM-only, et les suites de tests
+  passent par `--experimental-vm-modules`
 - pnpm 11 (`corepack enable pnpm`)
 - Pour le dev local de l'API : un moteur Docker (ex. [Colima](https://github.com/abiosoft/colima))
   + la [Supabase CLI](https://supabase.com/docs/guides/cli) — voir « Démarrage » ci-dessous.

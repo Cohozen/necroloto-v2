@@ -116,12 +116,13 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
 - Nest serializes a `null` handler return as an **empty body**: the web client returns `null` on
   204/empty, else TanStack Query throws.
 - **Nest 12 and `web-push` 4 are ESM-only** while the API stays CommonJS (loaded through
-  `require(esm)`, Node ≥ 22.12 at runtime): import `web-push` as `import * as webpush`, and keep
-  `NODE_OPTIONS=--experimental-vm-modules` on the `test` and `test:e2e` scripts (Jest then needs
-  Node ≥ 24.9 locally). Skill `necroloto-api`.
+  `require(esm)`): import `web-push` as `import * as webpush`, and keep
+  `NODE_OPTIONS=--experimental-vm-modules` on the `test` and `test:e2e` scripts. The prod image and
+  local dev are both on Node 24 (`engines`: `^24.15.0 || >=26.0.0`, Node 25 is out of range).
+  Skill `necroloto-api`.
 - **TypeScript 6 defaults are overridden on purpose** in `apps/api/tsconfig.json` (`rootDir: "./"`
   keeps `dist/src/main.js`, `strict: false` + `strictNullChecks`, explicit `types`); TypeScript 7
-  is blocked by `ts-jest` (`typescript <7`). `@types/node` stays on 22 to match the prod image.
+  is blocked by `ts-jest` (`typescript <7`). `@types/node` stays on 24 to match the prod image.
 - **Clerk custom auth forms import `useSignIn`/`useSignUp` from `@clerk/react/legacy`**: the main
   exports are the signal-based Core 3 API. Skill `necroloto-web`.
 - `p-limit` v6 is ESM-only and breaks the CJS build: the job semaphore is hand-rolled.
