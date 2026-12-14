@@ -154,6 +154,27 @@ async function joinWebCircleAsE2eUser() {
 }
 
 /**
+ * Adds a plain MEMBER (username `fixture-member`) to the fixture circle, so the
+ * members screen has a row with admin actions. `resetWebMemberships` removes it (and its user). Call it after
+ * `makeE2eUserWebCircleAdmin`, which promotes every non-owner membership.
+ */
+async function addWebCircleMember() {
+    await withTestClient(async (client) => {
+        const user = await client.query(
+            `INSERT INTO "User" (id, "clerkId", username, "updatedAt")
+             VALUES (gen_random_uuid(), 'seed-circle-member', 'fixture-member', now())
+             ON CONFLICT ("clerkId") DO UPDATE SET username = EXCLUDED.username
+             RETURNING id`,
+        );
+        await client.query(
+            `INSERT INTO "Membership" (id, "userId", "circleId", role)
+             SELECT gen_random_uuid(), $1, id, 'MEMBER' FROM "Circle" WHERE code = $2`,
+            [user.rows[0].id, WEB_JOIN_CIRCLE.code],
+        );
+    });
+}
+
+/**
  * Removes every membership except the circle owner's, so a spec that joins the
  * fixture circle leaves the e2e account circle-less for the specs that follow.
  */
@@ -162,6 +183,8 @@ async function resetWebMemberships() {
     await client.connect();
     try {
         await client.query(`DELETE FROM "Membership" WHERE role <> 'ADMIN'`);
+        // The helpers above assume the e2e account is the only non-owner user.
+        await client.query(`DELETE FROM "User" WHERE "clerkId" = 'seed-circle-member'`);
     } finally {
         await client.end();
     }
@@ -233,6 +256,7 @@ async function deleteWebCreatedCircles() {
 }
 
 module.exports = {
+    addWebCircleMember,
     deleteWebCreatedCircles,
     makeE2eUserWebCircleAdmin,
     resetWebBetLimit,
