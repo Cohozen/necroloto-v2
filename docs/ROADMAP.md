@@ -65,8 +65,6 @@ non câblé côté web.
 - Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,
   `db-inventory.mjs`) et `NEON_DATABASE_URL` dans `.env.example` : à retirer.
 - Sécurité de l'API, restes à traiter :
-  - une célébrité PENDING choisie par un autre joueur reste visible dans les paris révélés et le
-    classement (décision produit à prendre) ;
   - le contrôle « dernier admin » et la génération des codes de cercle ne sont pas à l'épreuve des
     courses (risque faible) ;
   - `FRONTEND_ORIGIN` vide en prod désactive le contrôle `azp` : il doit rester renseigné sur Railway ;

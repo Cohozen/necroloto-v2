@@ -27,6 +27,9 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   scores for its proposer. `findAll`/`search` filter `OR[{APPROVED},{PENDING, proposedBy: viewer}]`,
   `findOne` returns `null` for a foreign PENDING — an empty 200 body, not a 404, same as an unknown id (admins pass via `viewer.hasAdminClaim`), `deathFeed` is
   `APPROVED`-only.
+- **A revealed bet shows every pick, PENDING ones included** (Corentin's decision, 2026-12-14): the
+  admin rarely validates proposals, and hiding a pick would leave points without their celebrity.
+  The PENDING privacy covers the catalogue, search and fiche, not other players' revealed bets.
 - `proposedBy`/`proposedAt` ride **only** the admin payload (`findPage`: `pending` filter +
   `proposedAt desc` order, plus a `wikidata` axis `linked`/`unlinked` on `wikidataId` null) — never
   the public catalogue.
