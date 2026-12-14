@@ -132,7 +132,7 @@ export class WikidataService {
             `${this.api}?action=wbgetentities&format=json` +
             `&ids=${encodeURIComponent(qid)}&props=labels&languages=fr|en`;
         const json = await this.fetchJson(url);
-        const entity = (json?.entities ?? {})[qid] as RawEntity | undefined;
+        const entity = json?.entities?.[qid] as RawEntity | undefined;
         const label = entity?.labels?.fr?.value ?? entity?.labels?.en?.value;
         return label ? label.charAt(0).toUpperCase() + label.slice(1) : undefined;
     }
