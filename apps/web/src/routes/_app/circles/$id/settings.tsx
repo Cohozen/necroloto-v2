@@ -32,10 +32,14 @@ function CircleSettings() {
     const circleQuery = useCircleDetail(id);
     const circle = circleQuery.data;
 
-    if (circleQuery.isLoading) {
-        return <PageLoader label="Chargement des réglages…" />;
-    }
+    // A failed refetch keeps the form (and unsaved edits) mounted; the toast reports it.
     if (!circle) {
+        if (circleQuery.isError) {
+            return <p className="p-6 text-sm text-coral">Impossible de charger le cercle.</p>;
+        }
+        if (circleQuery.isPending) {
+            return <PageLoader label="Chargement des réglages…" />;
+        }
         return <p className="p-6 text-sm text-coral">Cercle introuvable.</p>;
     }
 

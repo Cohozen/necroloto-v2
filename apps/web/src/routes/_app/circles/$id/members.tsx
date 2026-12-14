@@ -53,10 +53,14 @@ function CircleMembers() {
             .sort(byName);
     }, [circle, rankQuery.data, user?.id]);
 
-    if (circleQuery.isLoading) {
-        return <PageLoader label="Chargement des membres…" />;
-    }
+    // Cached data stays on screen when a refetch fails (the toast reports it).
     if (!circle) {
+        if (circleQuery.isError) {
+            return <p className="p-6 text-sm text-coral">Impossible de charger le cercle.</p>;
+        }
+        if (circleQuery.isPending) {
+            return <PageLoader label="Chargement des membres…" />;
+        }
         return <p className="p-6 text-sm text-coral">Cercle introuvable.</p>;
     }
 

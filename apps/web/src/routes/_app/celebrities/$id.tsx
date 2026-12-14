@@ -58,10 +58,14 @@ function CelebrityPage() {
             .map(([groupYear, bettors]) => ({ year: groupYear, bettors }));
     }, [celeb]);
 
-    if (celebQuery.isLoading) {
-        return <PageLoader label="Chargement de la fiche…" />;
-    }
+    // Cached data stays on screen when a refetch fails (the toast reports it).
     if (!celeb) {
+        if (celebQuery.isError) {
+            return <p className="p-6 text-sm text-coral">Impossible de charger la fiche.</p>;
+        }
+        if (celebQuery.isPending) {
+            return <PageLoader label="Chargement de la fiche…" />;
+        }
         return <p className="p-6 text-sm text-coral">Célébrité introuvable.</p>;
     }
 

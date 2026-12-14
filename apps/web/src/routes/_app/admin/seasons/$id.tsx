@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_app/admin/seasons/$id')({
 function AdminEditSeason() {
     const { id } = Route.useParams();
     const navigate = useNavigate();
-    const { data: season, isLoading, isError } = useSeason(id);
+    const { data: season, isPending, isError } = useSeason(id);
     const updateSeason = useUpdateSeason(id);
     const deleteSeason = useDeleteSeason();
 
@@ -36,16 +36,17 @@ function AdminEditSeason() {
     };
 
     const saveError = updateSeason.error instanceof ApiError ? updateSeason.error.message : null;
+    const unavailableLabel = isError
+        ? 'Impossible de charger cette saison.'
+        : 'Cette saison est introuvable.';
 
     return (
         <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 p-4 md:p-6">
             <AdminHeader section="Saisons" crumb="Éditer" />
-            {isLoading ? (
+            {isPending ? (
                 <PageLoader label="Chargement de la saison…" />
-            ) : isError || !season ? (
-                <p className="py-12 text-center text-sm text-coral">
-                    Cette saison est introuvable.
-                </p>
+            ) : !season ? (
+                <p className="py-12 text-center text-sm text-coral">{unavailableLabel}</p>
             ) : (
                 <SeasonForm
                     mode="edit"

@@ -19,11 +19,14 @@ export const Route = createFileRoute('/_app/admin/celebrities/$id')({
 function AdminEditCelebrity() {
     const { id } = Route.useParams();
     const navigate = useNavigate();
-    const { data: celebrity, isLoading, isError } = useCelebrity(id);
+    const { data: celebrity, isPending, isError } = useCelebrity(id);
     const updateCelebrity = useUpdateCelebrity(id);
     const deleteCelebrity = useDeleteCelebrity();
     const enrichCelebrity = useEnrichCelebrity();
     const unlinkWikidata = useUnlinkWikidata(id);
+    const unavailableLabel = isError
+        ? 'Impossible de charger cette fiche.'
+        : 'Cette fiche est introuvable.';
 
     const handleSave = (payload: CreateCelebrityPayload) => {
         updateCelebrity.mutate(payload);
@@ -66,10 +69,10 @@ function AdminEditCelebrity() {
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-4 md:p-6">
             <AdminHeader crumb="Éditer" />
-            {isLoading ? (
+            {isPending ? (
                 <PageLoader label="Chargement de la fiche…" />
-            ) : isError || !celebrity ? (
-                <p className="py-12 text-center text-sm text-coral">Cette fiche est introuvable.</p>
+            ) : !celebrity ? (
+                <p className="py-12 text-center text-sm text-coral">{unavailableLabel}</p>
             ) : (
                 <CelebrityForm
                     mode="edit"
