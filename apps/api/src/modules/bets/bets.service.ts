@@ -64,31 +64,26 @@ export class BetsService {
     }
 
     /**
-     * Resolves a list of celebrity "keys" to celebrity ids. Each key is matched
-     * first by id, then by name (case-insensitive); if nothing matches a new
-     * celebrity is created on the fly. Ported from the prod app so the bet form
-     * can accept free-typed names. Returns de-duplicated ids.
+     * Checks that every picked id names a celebrity the viewer may see (approved,
+     * or a pending proposal of their own) and returns the de-duplicated ids. A
+     * free-typed name no longer creates a celebrity: new entries go through
+     * `POST /celebrities/propose`, and a rejected or someone else's pending row
+     * cannot be slipped into a bet by id.
      */
-    private async resolveCelebrityIds(keys: string[]): Promise<string[]> {
-        const ids: string[] = [];
-        for (const raw of keys) {
-            const key = raw.trim();
-            if (!key) continue;
-
-            let celebrity = await this.prisma.celebrity.findUnique({
-                where: { id: key },
-            });
-            if (!celebrity) {
-                celebrity = await this.prisma.celebrity.findFirst({
-                    where: { name: { equals: key, mode: 'insensitive' } },
-                });
-            }
-            if (!celebrity) {
-                celebrity = await this.prisma.celebrity.create({ data: { name: key } });
-            }
-            ids.push(celebrity.id);
+    private async resolveCelebrityIds(ids: string[], viewerId: string): Promise<string[]> {
+        const unique = [...new Set(ids)];
+        if (unique.length === 0) return [];
+        const visible = await this.prisma.celebrity.findMany({
+            where: {
+                id: { in: unique },
+                OR: [{ status: 'APPROVED' }, { status: 'PENDING', proposedBy: viewerId }],
+            },
+            select: { id: true },
+        });
+        if (visible.length !== unique.length) {
+            throw new BadRequestException('Célébrité inconnue dans la liste.');
         }
-        return [...new Set(ids)];
+        return unique;
     }
 
     /**
@@ -134,7 +129,7 @@ export class BetsService {
             : null;
         await this.assertCanBet(betData.year, 'create', circle?.allowNewBet);
 
-        const ids = await this.resolveCelebrityIds(celebrityIds);
+        const ids = await this.resolveCelebrityIds(celebrityIds, viewerId);
         await this.assertNoDeceased(ids, betData.year);
 
         let bet: { id: string };
@@ -166,7 +161,7 @@ export class BetsService {
      * updateBetWithCelebrities). pgBouncer-safe: uses a batched transaction
      * instead of an interactive one.
      */
-    async replaceCelebrities(betId: string, keys: string[], viewerId: string) {
+    async replaceCelebrities(betId: string, celebrityIds: string[], viewerId: string) {
         const bet = await this.prisma.bet.findUnique({
             where: { id: betId },
             include: { Circle: true },
@@ -185,7 +180,7 @@ export class BetsService {
         // Gate against the season phase + the circle's "editable list" flag.
         await this.assertCanBet(bet.year, 'edit', bet.Circle?.allowEdit);
 
-        const ids = await this.resolveCelebrityIds(keys);
+        const ids = await this.resolveCelebrityIds(celebrityIds, viewerId);
         await this.assertNoDeceased(ids, bet.year);
 
         await this.prisma.$transaction([
