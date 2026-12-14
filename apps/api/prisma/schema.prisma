@@ -179,7 +179,7 @@ model Circle {
   name        String
   visibility  CircleVisibility @default(PRIVATE)
   status      CircleStatus     @default(OPEN)
-  code        String?
+  code        String?          @unique
   allowNewBet Boolean
   allowEdit   Boolean          @default(false)
   betsVisible Boolean          @default(true)

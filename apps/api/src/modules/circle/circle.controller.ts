@@ -16,7 +16,6 @@ import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
 import { CircleAdminGuard } from '../auth/guards/circle-admin.guard';
 import { SeasonsService } from '../seasons/seasons.service';
 import { CircleService } from './circle.service';
-import { AddMemberDto } from './dto/add-member.dto';
 import { CreateCircleDto } from './dto/create-circle.dto';
 import { UpdateCircleDto } from './dto/update-circle.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
@@ -74,12 +73,6 @@ export class CircleController {
     @UseGuards(CircleAdminGuard)
     update(@Param('id') id: string, @Body() updateCircleDto: UpdateCircleDto) {
         return this.circleService.update(id, updateCircleDto);
-    }
-
-    @Post(':id/members')
-    @UseGuards(CircleAdminGuard)
-    addMember(@Param('id') id: string, @Body() dto: AddMemberDto) {
-        return this.circleService.addMember(id, dto);
     }
 
     @Patch(':id/members/:userId')

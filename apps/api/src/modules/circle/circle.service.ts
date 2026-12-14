@@ -1,12 +1,10 @@
+import { randomInt } from 'node:crypto';
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { CircleVisibility } from '@/prisma/enums';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BetsService } from '../bets/bets.service';
-import { type MembershipCreatedEvent, NotificationEvents } from '../notifications/events';
 import { type SeasonPhase, SeasonsService } from '../seasons/seasons.service';
 import { publicUserSelect } from '../users/public-user.select';
-import { AddMemberDto } from './dto/add-member.dto';
 import { CreateCircleDto } from './dto/create-circle.dto';
 import { UpdateCircleDto } from './dto/update-circle.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
@@ -72,21 +70,20 @@ export class CircleService {
         private prisma: PrismaService,
         private bets: BetsService,
         private seasons: SeasonsService,
-        private events: EventEmitter2,
     ) {}
 
     async create(createCircleDto: CreateCircleDto, viewerId: string) {
-        const { creatorUserId, code, ...rest } = createCircleDto;
+        const { creatorUserId, ...rest } = createCircleDto;
         // The creator is always the caller, so a circle never starts without an admin.
         if (creatorUserId && creatorUserId !== viewerId) {
             throw new ForbiddenException('A circle can only be created by yourself');
         }
-        const finalCode = code ?? (await this.generateUniqueCode());
+        const code = await this.generateUniqueCode();
 
         return this.prisma.circle.create({
             data: {
                 ...rest,
-                code: finalCode,
+                code,
                 // The creator becomes the first member, as circle admin.
                 memberships: { create: { userId: viewerId, role: 'ADMIN' } },
             },
@@ -105,7 +102,7 @@ export class CircleService {
         for (let attempt = 0; attempt < 10; attempt += 1) {
             const code = Array.from(
                 { length: 6 },
-                () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)],
+                () => CODE_CHARS[randomInt(CODE_CHARS.length)],
             ).join('');
             const existing = await this.prisma.circle.findFirst({ where: { code } });
             if (!existing) return code;
@@ -244,26 +241,8 @@ export class CircleService {
         });
     }
 
-    async addMember(circleId: string, dto: AddMemberDto) {
-        const membership = await this.prisma.membership.create({
-            data: {
-                circleId,
-                userId: dto.userId,
-                role: dto.role || 'MEMBER',
-            },
-            include: {
-                user: { select: publicUserSelect },
-                circle: true,
-            },
-        });
-        this.events.emit(NotificationEvents.MembershipCreated, {
-            circleId,
-            userId: dto.userId,
-        } satisfies MembershipCreatedEvent);
-        return membership;
-    }
-
     async updateMemberRole(circleId: string, userId: string, dto: UpdateMemberRoleDto) {
+        if (dto.role !== 'ADMIN') await this.assertNotLastAdmin(circleId, userId);
         return this.prisma.membership.update({
             where: {
                 userId_circleId: {
@@ -280,6 +259,7 @@ export class CircleService {
     }
 
     async removeMember(circleId: string, userId: string) {
+        await this.assertNotLastAdmin(circleId, userId);
         return this.prisma.membership.delete({
             where: {
                 userId_circleId: {
@@ -288,6 +268,21 @@ export class CircleService {
                 },
             },
         });
+    }
+
+    /** A circle must never be left without an admin (same rule as `MembershipService.remove`). */
+    private async assertNotLastAdmin(circleId: string, userId: string): Promise<void> {
+        const target = await this.prisma.membership.findUnique({
+            where: { userId_circleId: { userId, circleId } },
+            select: { role: true },
+        });
+        if (target?.role !== 'ADMIN') return;
+        const adminCount = await this.prisma.membership.count({
+            where: { circleId, role: 'ADMIN' },
+        });
+        if (adminCount === 1) {
+            throw new ForbiddenException('Le cercle doit garder au moins un admin.');
+        }
     }
 
     async remove(id: string) {

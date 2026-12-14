@@ -1,8 +1,10 @@
-import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { MAX_NAME_LENGTH } from '../../../common/validation.constants';
 import { CircleStatus, CircleVisibility } from '@/prisma/enums';
 
 export class CreateCircleDto {
     @IsString()
+    @MaxLength(MAX_NAME_LENGTH)
     name: string;
 
     @IsOptional()
@@ -12,10 +14,6 @@ export class CreateCircleDto {
     @IsOptional()
     @IsEnum(CircleStatus)
     status?: CircleStatus;
-
-    @IsOptional()
-    @IsString()
-    code?: string;
 
     @IsBoolean()
     allowNewBet: boolean;
