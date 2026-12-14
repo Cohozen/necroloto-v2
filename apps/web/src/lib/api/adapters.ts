@@ -1,7 +1,7 @@
 // Maps API DTOs (Api*) to the UI domain types consumed by the screens. Keeps the
 // transformation in one place so routes only deal with view models.
 
-import { calculPointByCelebrity, deathYear } from '@necroloto/shared/scoring';
+import { ageInYears, calculPointByCelebrity, deathYear } from '@necroloto/shared/scoring';
 import type { AdminCelebrity } from '@/types/admin';
 import type {
     Bettor,
@@ -95,16 +95,6 @@ export function toCircleMember(
         isYou: user.id === currentUserId,
         isCreator: user.id === creatorUserId,
     };
-}
-
-/** Full years between two ISO dates. */
-export function yearsBetween(fromIso: string, toIso: string): number {
-    const from = new Date(fromIso);
-    const to = new Date(toIso);
-    let age = to.getUTCFullYear() - from.getUTCFullYear();
-    const m = to.getUTCMonth() - from.getUTCMonth();
-    if (m < 0 || (m === 0 && to.getUTCDate() < from.getUTCDate())) age -= 1;
-    return age;
 }
 
 /** French month-year label for an ISO date, e.g. "déc. 2024". */
@@ -214,7 +204,8 @@ export function toAdminCelebrity(c: ApiCelebrityListItem): AdminCelebrity {
 /** API celebrity → catalogue card view model. Age/born derived from `birth`. */
 export function toCelebritySummary(c: ApiCelebrity): CelebritySummary {
     const bornYear = c.birth ? new Date(c.birth).getUTCFullYear() : 0;
-    const age = c.birth ? yearsBetween(c.birth, c.death ?? new Date().toISOString()) : 0;
+    const ageEnd = c.death ? new Date(c.death) : new Date();
+    const age = c.birth ? ageInYears(new Date(c.birth), ageEnd) : 0;
     return {
         id: c.id,
         name: c.name,

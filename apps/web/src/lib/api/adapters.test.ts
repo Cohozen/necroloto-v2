@@ -18,7 +18,6 @@ import {
     toMemberRole,
     toSeason,
     userDisplayName,
-    yearsBetween,
 } from './adapters';
 import type {
     ApiBet,
@@ -214,17 +213,6 @@ describe('toCircleMember', () => {
     });
 });
 
-describe('yearsBetween', () => {
-    it('counts full years only', () => {
-        expect(yearsBetween('1960-06-15', '2020-06-14')).toBe(59);
-        expect(yearsBetween('1960-06-15', '2020-06-15')).toBe(60);
-    });
-
-    it('is 0 within the birth year', () => {
-        expect(yearsBetween('2020-01-01', '2020-12-31')).toBe(0);
-    });
-});
-
 describe('monthYearLabel', () => {
     it('formats a French short month and the year', () => {
         const label = monthYearLabel('2024-12-10T00:00:00.000Z');
@@ -409,6 +397,13 @@ describe('toCelebritySummary', () => {
         const summary = toCelebritySummary(celebrity({ death: '2010-01-01T00:00:00.000Z' }));
         expect(summary.age).toBe(60);
         expect(summary.status).toBe('deceased');
+    });
+
+    it('does not count a birthday that has not happened yet (UTC dates)', () => {
+        // 1950-06-16 -> 2026-06-15: still 75.
+        expect(toCelebritySummary(celebrity({ birth: '1950-06-16T00:00:00.000Z' })).age).toBe(75);
+        // 1950-06-15 -> 2026-06-15: birthday today, 76.
+        expect(toCelebritySummary(celebrity({ birth: '1950-06-15T00:00:00.000Z' })).age).toBe(76);
     });
 
     it('returns age 0 and born 0 without a birth date, nulls become undefined', () => {
