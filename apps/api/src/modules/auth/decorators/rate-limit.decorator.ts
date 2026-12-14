@@ -1,13 +1,11 @@
-import { applyDecorators, SetMetadata, UseGuards } from '@nestjs/common';
+import { SetMetadata } from '@nestjs/common';
 import type { RateLimitOptions } from '../auth.types';
-import { RATE_LIMIT_KEY, RateLimitGuard } from '../guards/rate-limit.guard';
+import { RATE_LIMIT_KEY } from '../guards/rate-limit.guard';
 
 /**
- * Caps how often one player may call a route: `limit` calls per `windowMs`.
- * For routes that can be brute-forced or that fan out to a third party.
+ * Caps how often one player may call a route: `limit` calls per `windowMs`,
+ * enforced by the global `RateLimitGuard`. For routes that can be brute-forced
+ * or that fan out to a third party.
  */
 export const RateLimit = (limit: number, windowMs = 60_000) =>
-    applyDecorators(
-        SetMetadata(RATE_LIMIT_KEY, { limit, windowMs } satisfies RateLimitOptions),
-        UseGuards(RateLimitGuard),
-    );
+    SetMetadata(RATE_LIMIT_KEY, { limit, windowMs } satisfies RateLimitOptions);

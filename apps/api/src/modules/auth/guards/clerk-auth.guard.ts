@@ -11,6 +11,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import type { AuthenticatedRequest, ClerkClaims } from '../auth.types';
 import { claimsHaveAdmin } from '../clerk-claims';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { consumeRateLimit, GLOBAL_RATE_LIMIT } from './rate-limit.guard';
 
 /**
  * Global guard (registered as APP_GUARD by AuthModule): every route needs a
@@ -35,6 +36,8 @@ export class ClerkAuthGuard implements CanActivate {
         const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
         const claims = await this.verifyClaims(request);
         if (!claims.sub) throw new UnauthorizedException();
+        // Charged before the user lookup: an account over budget costs no DB read.
+        consumeRateLimit(`global:${claims.sub}`, GLOBAL_RATE_LIMIT);
 
         const user = await this.prisma.user.findUnique({
             where: { clerkId: claims.sub },

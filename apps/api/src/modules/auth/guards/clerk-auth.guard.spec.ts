@@ -1,9 +1,10 @@
 import { verifyToken } from '@clerk/backend';
-import { type ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { type ExecutionContext, HttpException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { PrismaService } from '../../../prisma/prisma.service';
 import type { AuthenticatedRequest } from '../auth.types';
 import { ClerkAuthGuard } from './clerk-auth.guard';
+import { GLOBAL_RATE_LIMIT } from './rate-limit.guard';
 
 jest.mock('../../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('@clerk/backend', () => ({ verifyToken: jest.fn() }));
@@ -65,6 +66,19 @@ describe('ClerkAuthGuard', () => {
             userId: 'user-alice',
             hasAdminClaim: true,
         });
+    });
+
+    it('refuses an account over its global budget before any DB read', async () => {
+        verifyTokenMock.mockResolvedValue({ sub: 'clerk_flooder' } as never);
+        findUnique.mockResolvedValue({ id: 'user-flooder' });
+        const request = () => contextFor({ headers: { authorization: 'Bearer good' } });
+        for (let call = 0; call < GLOBAL_RATE_LIMIT.limit; call += 1) {
+            await guard.canActivate(request());
+        }
+        findUnique.mockClear();
+
+        await expect(guard.canActivate(request())).rejects.toThrow(HttpException);
+        expect(findUnique).not.toHaveBeenCalled();
     });
 
     it('checks the token was minted for one of FRONTEND_ORIGIN', async () => {

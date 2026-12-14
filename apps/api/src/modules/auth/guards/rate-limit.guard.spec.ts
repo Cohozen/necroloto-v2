@@ -6,11 +6,12 @@ class Controller {}
 function handler() {}
 Reflect.defineMetadata(RATE_LIMIT_KEY, { limit: 2, windowMs: 1000 }, handler);
 
-function contextFor(clerkId: string): ExecutionContext {
+function contextFor(clerkId: string | undefined): ExecutionContext {
+    const viewer = clerkId ? { clerkId } : undefined;
     return {
         getHandler: () => handler,
         getClass: () => Controller,
-        switchToHttp: () => ({ getRequest: () => ({ viewer: { clerkId } }) }),
+        switchToHttp: () => ({ getRequest: () => ({ viewer }) }),
     } as unknown as ExecutionContext;
 }
 
@@ -32,6 +33,10 @@ describe('RateLimitGuard', () => {
 
         jest.advanceTimersByTime(1000);
         expect(guard.canActivate(contextFor('clerk_a'))).toBe(true);
+    });
+
+    it('lets an anonymous request on a public route through uncounted', () => {
+        expect(guard.canActivate(contextFor(undefined))).toBe(true);
     });
 
     it('counts each caller separately', () => {
