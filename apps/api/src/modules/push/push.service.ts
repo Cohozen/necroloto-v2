@@ -1,5 +1,5 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { SubscribeDto } from './dto/subscribe.dto';
 

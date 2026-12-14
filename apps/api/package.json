@@ -11,7 +11,7 @@
         "start:dev": "nest start --watch",
         "start:debug": "nest start --debug --watch",
         "start:prod": "node dist/src/main",
-        "test": "jest",
+        "test": "NODE_OPTIONS=--experimental-vm-modules jest",
         "test:watch": "jest --watch",
         "test:cov": "jest --coverage",
         "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
@@ -34,7 +34,7 @@
         "pg": "^8.23.1",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
-        "web-push": "^3.6.7"
+        "web-push": "^4.0.0"
     },
     "devDependencies": {
         "@nestjs/cli": "^11.0.24",
@@ -71,6 +71,10 @@
         "collectCoverageFrom": [
             "**/*.(t|j)s"
         ],
+        "moduleNameMapper": {
+            "^@/prisma/(.*)$": "<rootDir>/../generated/prisma/$1",
+            "^(\\.{1,2}/.*)\\.js$": "$1"
+        },
         "coverageDirectory": "../coverage",
         "testEnvironment": "node"
     }
