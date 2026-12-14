@@ -95,6 +95,14 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   death in the **bet's own year is allowed** (the winning pick); only `deathYear(death) !== bet.year`
   → **400** naming the offending celebrities.
 - A duplicate bet (`@@unique([userId, circleId, year])` P2002) → **409**.
+- **A bet always belongs to a circle**: `CreateBetDto.circleId` is required (400 without it) and
+  `BetsService.create` always checks the membership (403 for a non-member or an empty string), then
+  takes the circle from it for `assertCanBet` / `assertWithinCircleLimit`. A circle-less bet would skip
+  membership, circle flags and limit, and escape the unique key (Postgres `NULLS DISTINCT`).
+  `replaceCelebrities` refuses a circle-less bet (**403** `This bet has no circle`). The only
+  circle-less rows are the 7 legacy V1 bets of 2024 in prod, read-only; `Bet.circleId` stays nullable
+  in the schema on purpose (no NOT NULL migration). Tests: `bet-writes.e2e-spec.ts`,
+  `bet-year-gate.e2e-spec.ts`.
 - A bet is unique per `(userId, circleId, year)`. `bets.constants.ts` holds `MIN_BET_CELEBRITIES` (1) and
   `MAX_BET_CELEBRITIES` (100, the technical cap of the bet DTOs), `MIN_BET_YEAR`/`MAX_BET_YEAR` (2000–2100).
 - **Per-circle pick limit**: `Circle.maxBetCelebrities` (1–100, default 50). `BetsService.create` /

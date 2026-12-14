@@ -52,10 +52,6 @@ non câblé côté web.
 
 ## 🛠️ Tech / dette
 
-- `CreateBetDto.circleId` est optionnel et `@@unique([userId, circleId, year])` ne contraint pas les
-  `circleId` NULL en Postgres : un joueur peut créer des paris sans cercle à volonté. La prod en
-  compte 7, tous de 2024 (données V1), sans doublon ; décider de leur sort avant de rendre
-  `circleId` obligatoire.
 - `pnpm audit` : 7 avis restants, outillage de dev sous jest / `@nestjs/cli` et `effect` tiré par la
   CLI Prisma 7 ; corrigé seulement dans Prisma 8 (encore en RC), à migrer à sa sortie stable.
 - TypeScript 7 bloqué tant que `ts-jest` exige `typescript <7`.
