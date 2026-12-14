@@ -55,7 +55,7 @@ Only for what the session touched (`git diff --name-only origin/main...HEAD`):
 - api: `pnpm --filter necroloto-api test`, `pnpm --filter necroloto-api test:e2e`,
   `pnpm --filter necroloto-api build`
 - web: `pnpm --filter necroloto-web build`, `pnpm --filter necroloto-web test:e2e`
-- always: `pnpm exec biome check <touched files>` (`pnpm lint` is red on pre-existing errors)
+- always: `pnpm lint`
 
 Run the two e2e suites one after the other, never at the same time: both wipe `necroloto_test`.
 A failure is reported with its output, never called done.

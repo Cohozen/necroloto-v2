@@ -51,14 +51,18 @@ non câblé côté web.
 
 ## 🛠️ Tech / dette
 
-- `pnpm lint` est rouge (4 erreurs Biome préexistantes, une sévérité de règle a changé avec Biome 2.6).
+- `CreateBetDto.circleId` est optionnel et `@@unique([userId, circleId, year])` ne contraint pas les
+  `circleId` NULL en Postgres : un joueur peut créer des paris sans cercle à volonté. La prod en
+  compte 7, tous de 2024 (données V1), sans doublon ; décider de leur sort avant de rendre
+  `circleId` obligatoire.
 - `pnpm audit` : 7 avis restants, outillage de dev sous jest / `@nestjs/cli` et `effect` tiré par la
   CLI Prisma 7 ; corrigé seulement dans Prisma 8 (encore en RC), à migrer à sa sortie stable.
 - TypeScript 7 bloqué tant que `ts-jest` exige `typescript <7`.
 - Image de prod en Node 22 alors que le dev et les tests de l'API exigent Node ≥ 24.9 : envisager de
   passer l'image à Node 24.
-- Couverture de tests encore mince : le harnais e2e (API + Playwright) existe, mais ne couvre que le
-  secret des paris, les verrous, la visibilité PENDING et le draft.
+- Couverture de tests à compléter : 17 specs e2e API et 5 Playwright, mais rien sur
+  `NotificationsService`, le scheduler de saison, la détection de décès ni les jobs ; pas de tests
+  unitaires côté web et seulement 4 tests de scoring.
 - Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,
   `db-inventory.mjs`) et `NEON_DATABASE_URL` dans `.env.example` : à retirer.
 - Sécurité de l'API, restes à traiter :

@@ -81,7 +81,8 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   it out of git.
 - **e2e account**: a dedicated account (password login on the Clerk dev instance) lives in
   `apps/web/.env.test.local` (gitignored) as `LOGIN_TEST` / `PASSWORD_TEST`, used by Playwright and
-  by the authenticated browser preview.
+  by the authenticated browser preview. It is only a circle admin, **not a global admin**: the
+  `/admin/*` screens cannot be checked with it (preview or Playwright).
 - **Test database**: `necroloto_test`, next to the local clone on the same Postgres. Both e2e suites
   wipe it at each run; never point them at the clone or at prod.
 
@@ -248,7 +249,6 @@ The socle "Git" rules apply. Project specifics:
 ## Known debt
 
 - pg adapter logs a benign `client.query when already executing` deprecation warning.
-- `pnpm lint` is red on 4 pre-existing Biome errors (see `docs/ROADMAP.md`).
 
 <!-- socle:start modules=base,git,frontend -->
 ## Communication
