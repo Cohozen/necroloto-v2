@@ -65,8 +65,14 @@ non câblé côté web.
 - Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,
   `db-inventory.mjs`) et `NEON_DATABASE_URL` dans `.env.example` : à retirer.
 - Sécurité de l'API, restes à traiter :
-  - le contrôle « dernier admin » et la génération des codes de cercle ne sont pas à l'épreuve des
-    courses (risque faible) ;
+  - courses à faible risque, sans fuite de données (corriger demande des transactions
+    interactives, évitées à cause de pgBouncer) :
+    - deux admins qui se rétrogradent ou se retirent au même instant peuvent laisser un cercle
+      sans admin ;
+    - deux cercles créés au même instant peuvent tirer le même code (≈ 1 sur un milliard) : 500 sur
+      l'un des deux ;
+    - une célébrité rejetée pendant l'enregistrement d'un pari peut y rester ;
+    - un échec juste après l'ajout d'un appareil push peut laisser 11 abonnements au lieu de 10 ;
   - `FRONTEND_ORIGIN` vide en prod désactive le contrôle `azp` : il doit rester renseigné sur Railway ;
   - le rate limiting est en mémoire, par instance : passer à Redis si l'API passe à plusieurs
     instances ;
