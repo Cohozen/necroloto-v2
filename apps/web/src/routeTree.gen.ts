@@ -9,47 +9,41 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SsoCallbackRouteImport } from './routes/sso-callback'
-import { Route as SignUpRouteImport } from './routes/sign-up'
-import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppProfileRouteImport } from './routes/_app/profile'
-import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
-import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SsoCallbackRouteImport } from './routes/sso-callback'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
-import { Route as AppCirclesIndexRouteImport } from './routes/_app/circles/index'
-import { Route as AppCelebritiesIndexRouteImport } from './routes/_app/celebrities/index'
-import { Route as AppCirclesNewRouteImport } from './routes/_app/circles/new'
-import { Route as AppCirclesJoinRouteImport } from './routes/_app/circles/join'
-import { Route as AppCirclesIdRouteImport } from './routes/_app/circles/$id'
-import { Route as AppCelebritiesIdRouteImport } from './routes/_app/celebrities/$id'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppAdminAutomationRouteImport } from './routes/_app/admin/automation'
-import { Route as AppCirclesIdIndexRouteImport } from './routes/_app/circles/$id/index'
-import { Route as AppAdminSeasonsIndexRouteImport } from './routes/_app/admin/seasons/index'
+import { Route as AppCelebritiesIndexRouteImport } from './routes/_app/celebrities/index'
+import { Route as AppCelebritiesIdRouteImport } from './routes/_app/celebrities/$id'
+import { Route as AppCirclesIndexRouteImport } from './routes/_app/circles/index'
+import { Route as AppCirclesIdRouteImport } from './routes/_app/circles/$id'
+import { Route as AppCirclesJoinRouteImport } from './routes/_app/circles/join'
+import { Route as AppCirclesNewRouteImport } from './routes/_app/circles/new'
 import { Route as AppAdminCelebritiesIndexRouteImport } from './routes/_app/admin/celebrities/index'
-import { Route as AppCirclesIdSettingsRouteImport } from './routes/_app/circles/$id/settings'
-import { Route as AppCirclesIdMembersRouteImport } from './routes/_app/circles/$id/members'
-import { Route as AppCirclesIdBetsRouteImport } from './routes/_app/circles/$id/bets'
-import { Route as AppAdminSeasonsNewRouteImport } from './routes/_app/admin/seasons/new'
-import { Route as AppAdminSeasonsIdRouteImport } from './routes/_app/admin/seasons/$id'
-import { Route as AppAdminCelebritiesNewRouteImport } from './routes/_app/admin/celebrities/new'
 import { Route as AppAdminCelebritiesIdRouteImport } from './routes/_app/admin/celebrities/$id'
+import { Route as AppAdminCelebritiesNewRouteImport } from './routes/_app/admin/celebrities/new'
+import { Route as AppAdminSeasonsIndexRouteImport } from './routes/_app/admin/seasons/index'
+import { Route as AppAdminSeasonsIdRouteImport } from './routes/_app/admin/seasons/$id'
+import { Route as AppAdminSeasonsNewRouteImport } from './routes/_app/admin/seasons/new'
+import { Route as AppCirclesIdIndexRouteImport } from './routes/_app/circles/$id/index'
+import { Route as AppCirclesIdBetsRouteImport } from './routes/_app/circles/$id/bets'
+import { Route as AppCirclesIdMembersRouteImport } from './routes/_app/circles/$id/members'
+import { Route as AppCirclesIdSettingsRouteImport } from './routes/_app/circles/$id/settings'
 
-const SsoCallbackRoute = SsoCallbackRouteImport.update({
-  id: '/sso-callback',
-  path: '/sso-callback',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SignUpRoute = SignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignInRoute = SignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -57,23 +51,24 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppProfileRoute = AppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AppRoute,
+const SsoCallbackRoute = SsoCallbackRouteImport.update({
+  id: '/sso-callback',
+  path: '/sso-callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppNotificationsRoute = AppNotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -81,39 +76,14 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAdminRoute = AppAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
-const AppCirclesIndexRoute = AppCirclesIndexRouteImport.update({
-  id: '/circles/',
-  path: '/circles/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCelebritiesIndexRoute = AppCelebritiesIndexRouteImport.update({
-  id: '/celebrities/',
-  path: '/celebrities/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCirclesNewRoute = AppCirclesNewRouteImport.update({
-  id: '/circles/new',
-  path: '/circles/new',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCirclesJoinRoute = AppCirclesJoinRouteImport.update({
-  id: '/circles/join',
-  path: '/circles/join',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCirclesIdRoute = AppCirclesIdRouteImport.update({
-  id: '/circles/$id',
-  path: '/circles/$id',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCelebritiesIdRoute = AppCelebritiesIdRouteImport.update({
-  id: '/celebrities/$id',
-  path: '/celebrities/$id',
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminAutomationRoute = AppAdminAutomationRouteImport.update({
@@ -121,15 +91,35 @@ const AppAdminAutomationRoute = AppAdminAutomationRouteImport.update({
   path: '/automation',
   getParentRoute: () => AppAdminRoute,
 } as any)
-const AppCirclesIdIndexRoute = AppCirclesIdIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppCirclesIdRoute,
+const AppCelebritiesIndexRoute = AppCelebritiesIndexRouteImport.update({
+  id: '/celebrities/',
+  path: '/celebrities/',
+  getParentRoute: () => AppRoute,
 } as any)
-const AppAdminSeasonsIndexRoute = AppAdminSeasonsIndexRouteImport.update({
-  id: '/seasons/',
-  path: '/seasons/',
-  getParentRoute: () => AppAdminRoute,
+const AppCelebritiesIdRoute = AppCelebritiesIdRouteImport.update({
+  id: '/celebrities/$id',
+  path: '/celebrities/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCirclesIndexRoute = AppCirclesIndexRouteImport.update({
+  id: '/circles/',
+  path: '/circles/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCirclesIdRoute = AppCirclesIdRouteImport.update({
+  id: '/circles/$id',
+  path: '/circles/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCirclesJoinRoute = AppCirclesJoinRouteImport.update({
+  id: '/circles/join',
+  path: '/circles/join',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCirclesNewRoute = AppCirclesNewRouteImport.update({
+  id: '/circles/new',
+  path: '/circles/new',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAdminCelebritiesIndexRoute =
   AppAdminCelebritiesIndexRouteImport.update({
@@ -137,29 +127,9 @@ const AppAdminCelebritiesIndexRoute =
     path: '/celebrities/',
     getParentRoute: () => AppAdminRoute,
   } as any)
-const AppCirclesIdSettingsRoute = AppCirclesIdSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppCirclesIdRoute,
-} as any)
-const AppCirclesIdMembersRoute = AppCirclesIdMembersRouteImport.update({
-  id: '/members',
-  path: '/members',
-  getParentRoute: () => AppCirclesIdRoute,
-} as any)
-const AppCirclesIdBetsRoute = AppCirclesIdBetsRouteImport.update({
-  id: '/bets',
-  path: '/bets',
-  getParentRoute: () => AppCirclesIdRoute,
-} as any)
-const AppAdminSeasonsNewRoute = AppAdminSeasonsNewRouteImport.update({
-  id: '/seasons/new',
-  path: '/seasons/new',
-  getParentRoute: () => AppAdminRoute,
-} as any)
-const AppAdminSeasonsIdRoute = AppAdminSeasonsIdRouteImport.update({
-  id: '/seasons/$id',
-  path: '/seasons/$id',
+const AppAdminCelebritiesIdRoute = AppAdminCelebritiesIdRouteImport.update({
+  id: '/celebrities/$id',
+  path: '/celebrities/$id',
   getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminCelebritiesNewRoute = AppAdminCelebritiesNewRouteImport.update({
@@ -167,10 +137,40 @@ const AppAdminCelebritiesNewRoute = AppAdminCelebritiesNewRouteImport.update({
   path: '/celebrities/new',
   getParentRoute: () => AppAdminRoute,
 } as any)
-const AppAdminCelebritiesIdRoute = AppAdminCelebritiesIdRouteImport.update({
-  id: '/celebrities/$id',
-  path: '/celebrities/$id',
+const AppAdminSeasonsIndexRoute = AppAdminSeasonsIndexRouteImport.update({
+  id: '/seasons/',
+  path: '/seasons/',
   getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSeasonsIdRoute = AppAdminSeasonsIdRouteImport.update({
+  id: '/seasons/$id',
+  path: '/seasons/$id',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminSeasonsNewRoute = AppAdminSeasonsNewRouteImport.update({
+  id: '/seasons/new',
+  path: '/seasons/new',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppCirclesIdIndexRoute = AppCirclesIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppCirclesIdRoute,
+} as any)
+const AppCirclesIdBetsRoute = AppCirclesIdBetsRouteImport.update({
+  id: '/bets',
+  path: '/bets',
+  getParentRoute: () => AppCirclesIdRoute,
+} as any)
+const AppCirclesIdMembersRoute = AppCirclesIdMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppCirclesIdRoute,
+} as any)
+const AppCirclesIdSettingsRoute = AppCirclesIdSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppCirclesIdRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -356,32 +356,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/sso-callback': {
-      id: '/sso-callback'
-      path: '/sso-callback'
-      fullPath: '/sso-callback'
-      preLoaderRoute: typeof SsoCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-up': {
-      id: '/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof SignUpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-in': {
-      id: '/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -391,25 +370,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/profile': {
-      id: '/_app/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AppProfileRouteImport
-      parentRoute: typeof AppRoute
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/notifications': {
-      id: '/_app/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof AppNotificationsRouteImport
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sso-callback': {
+      id: '/sso-callback'
+      path: '/sso-callback'
+      fullPath: '/sso-callback'
+      preLoaderRoute: typeof SsoCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard': {
@@ -419,53 +412,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/admin': {
-      id: '/_app/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AppAdminRouteImport
+    '/_app/notifications': {
+      id: '/_app/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/circles/': {
-      id: '/_app/circles/'
-      path: '/circles'
-      fullPath: '/circles/'
-      preLoaderRoute: typeof AppCirclesIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/celebrities/': {
-      id: '/_app/celebrities/'
-      path: '/celebrities'
-      fullPath: '/celebrities/'
-      preLoaderRoute: typeof AppCelebritiesIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/circles/new': {
-      id: '/_app/circles/new'
-      path: '/circles/new'
-      fullPath: '/circles/new'
-      preLoaderRoute: typeof AppCirclesNewRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/circles/join': {
-      id: '/_app/circles/join'
-      path: '/circles/join'
-      fullPath: '/circles/join'
-      preLoaderRoute: typeof AppCirclesJoinRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/circles/$id': {
-      id: '/_app/circles/$id'
-      path: '/circles/$id'
-      fullPath: '/circles/$id'
-      preLoaderRoute: typeof AppCirclesIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/celebrities/$id': {
-      id: '/_app/celebrities/$id'
-      path: '/celebrities/$id'
-      fullPath: '/celebrities/$id'
-      preLoaderRoute: typeof AppCelebritiesIdRouteImport
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/automation': {
@@ -475,19 +433,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAutomationRouteImport
       parentRoute: typeof AppAdminRoute
     }
-    '/_app/circles/$id/': {
-      id: '/_app/circles/$id/'
-      path: '/'
-      fullPath: '/circles/$id/'
-      preLoaderRoute: typeof AppCirclesIdIndexRouteImport
-      parentRoute: typeof AppCirclesIdRoute
+    '/_app/celebrities/': {
+      id: '/_app/celebrities/'
+      path: '/celebrities'
+      fullPath: '/celebrities/'
+      preLoaderRoute: typeof AppCelebritiesIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_app/admin/seasons/': {
-      id: '/_app/admin/seasons/'
-      path: '/seasons'
-      fullPath: '/admin/seasons/'
-      preLoaderRoute: typeof AppAdminSeasonsIndexRouteImport
-      parentRoute: typeof AppAdminRoute
+    '/_app/celebrities/$id': {
+      id: '/_app/celebrities/$id'
+      path: '/celebrities/$id'
+      fullPath: '/celebrities/$id'
+      preLoaderRoute: typeof AppCelebritiesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/circles/': {
+      id: '/_app/circles/'
+      path: '/circles'
+      fullPath: '/circles/'
+      preLoaderRoute: typeof AppCirclesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/circles/$id': {
+      id: '/_app/circles/$id'
+      path: '/circles/$id'
+      fullPath: '/circles/$id'
+      preLoaderRoute: typeof AppCirclesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/circles/join': {
+      id: '/_app/circles/join'
+      path: '/circles/join'
+      fullPath: '/circles/join'
+      preLoaderRoute: typeof AppCirclesJoinRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/circles/new': {
+      id: '/_app/circles/new'
+      path: '/circles/new'
+      fullPath: '/circles/new'
+      preLoaderRoute: typeof AppCirclesNewRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/admin/celebrities/': {
       id: '/_app/admin/celebrities/'
@@ -496,39 +482,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminCelebritiesIndexRouteImport
       parentRoute: typeof AppAdminRoute
     }
-    '/_app/circles/$id/settings': {
-      id: '/_app/circles/$id/settings'
-      path: '/settings'
-      fullPath: '/circles/$id/settings'
-      preLoaderRoute: typeof AppCirclesIdSettingsRouteImport
-      parentRoute: typeof AppCirclesIdRoute
-    }
-    '/_app/circles/$id/members': {
-      id: '/_app/circles/$id/members'
-      path: '/members'
-      fullPath: '/circles/$id/members'
-      preLoaderRoute: typeof AppCirclesIdMembersRouteImport
-      parentRoute: typeof AppCirclesIdRoute
-    }
-    '/_app/circles/$id/bets': {
-      id: '/_app/circles/$id/bets'
-      path: '/bets'
-      fullPath: '/circles/$id/bets'
-      preLoaderRoute: typeof AppCirclesIdBetsRouteImport
-      parentRoute: typeof AppCirclesIdRoute
-    }
-    '/_app/admin/seasons/new': {
-      id: '/_app/admin/seasons/new'
-      path: '/seasons/new'
-      fullPath: '/admin/seasons/new'
-      preLoaderRoute: typeof AppAdminSeasonsNewRouteImport
-      parentRoute: typeof AppAdminRoute
-    }
-    '/_app/admin/seasons/$id': {
-      id: '/_app/admin/seasons/$id'
-      path: '/seasons/$id'
-      fullPath: '/admin/seasons/$id'
-      preLoaderRoute: typeof AppAdminSeasonsIdRouteImport
+    '/_app/admin/celebrities/$id': {
+      id: '/_app/admin/celebrities/$id'
+      path: '/celebrities/$id'
+      fullPath: '/admin/celebrities/$id'
+      preLoaderRoute: typeof AppAdminCelebritiesIdRouteImport
       parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/celebrities/new': {
@@ -538,12 +496,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminCelebritiesNewRouteImport
       parentRoute: typeof AppAdminRoute
     }
-    '/_app/admin/celebrities/$id': {
-      id: '/_app/admin/celebrities/$id'
-      path: '/celebrities/$id'
-      fullPath: '/admin/celebrities/$id'
-      preLoaderRoute: typeof AppAdminCelebritiesIdRouteImport
+    '/_app/admin/seasons/': {
+      id: '/_app/admin/seasons/'
+      path: '/seasons'
+      fullPath: '/admin/seasons/'
+      preLoaderRoute: typeof AppAdminSeasonsIndexRouteImport
       parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/seasons/$id': {
+      id: '/_app/admin/seasons/$id'
+      path: '/seasons/$id'
+      fullPath: '/admin/seasons/$id'
+      preLoaderRoute: typeof AppAdminSeasonsIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/seasons/new': {
+      id: '/_app/admin/seasons/new'
+      path: '/seasons/new'
+      fullPath: '/admin/seasons/new'
+      preLoaderRoute: typeof AppAdminSeasonsNewRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/circles/$id/': {
+      id: '/_app/circles/$id/'
+      path: '/'
+      fullPath: '/circles/$id/'
+      preLoaderRoute: typeof AppCirclesIdIndexRouteImport
+      parentRoute: typeof AppCirclesIdRoute
+    }
+    '/_app/circles/$id/bets': {
+      id: '/_app/circles/$id/bets'
+      path: '/bets'
+      fullPath: '/circles/$id/bets'
+      preLoaderRoute: typeof AppCirclesIdBetsRouteImport
+      parentRoute: typeof AppCirclesIdRoute
+    }
+    '/_app/circles/$id/members': {
+      id: '/_app/circles/$id/members'
+      path: '/members'
+      fullPath: '/circles/$id/members'
+      preLoaderRoute: typeof AppCirclesIdMembersRouteImport
+      parentRoute: typeof AppCirclesIdRoute
+    }
+    '/_app/circles/$id/settings': {
+      id: '/_app/circles/$id/settings'
+      path: '/settings'
+      fullPath: '/circles/$id/settings'
+      preLoaderRoute: typeof AppCirclesIdSettingsRouteImport
+      parentRoute: typeof AppCirclesIdRoute
     }
   }
 }
