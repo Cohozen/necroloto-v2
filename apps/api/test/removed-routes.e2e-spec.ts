@@ -66,6 +66,20 @@ describe('Removed routes and circle lookup by code', () => {
         expect(await prisma.bet.count({ where: { id: bet.id } })).toBe(1);
     });
 
+    it('answers 404 to the unused admin photo upload', async () => {
+        const { bob } = await seed();
+        const celebrity = await createCelebrity(prisma, 'Photo Target');
+
+        await request(app.getHttpServer())
+            .post(`/celebrities/${celebrity.id}/photo`)
+            .set(TEST_CLERK_ID_HEADER, bob.clerkId)
+            .attach('file', Buffer.from('not an image'), {
+                filename: 'photo.png',
+                contentType: 'image/png',
+            })
+            .expect(404);
+    });
+
     it('serves GET /circle/code/:code without the bets', async () => {
         const { bob, circle } = await seed();
         const code = 'ABC123';

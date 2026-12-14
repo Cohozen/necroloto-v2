@@ -561,14 +561,6 @@ export class CelebritiesService {
         return { deleted: count };
     }
 
-    /** Updates only the photo URL (no scoring recalculation needed). */
-    async setPhoto(id: string, photo: string) {
-        return this.prisma.celebrity.update({
-            where: { id },
-            data: { photo },
-        });
-    }
-
     /**
      * Detaches the Wikidata link (sets `wikidataId` to null). The already-filled
      * data (dates, photo, facets) is kept — only the source link is removed, so a

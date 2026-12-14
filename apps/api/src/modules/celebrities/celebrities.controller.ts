@@ -3,30 +3,22 @@ import {
     Body,
     Controller,
     Delete,
-    FileTypeValidator,
     Get,
-    MaxFileSizeValidator,
     Param,
-    ParseFilePipe,
     ParseIntPipe,
-    ParseUUIDPipe,
     Patch,
     Post,
     Query,
-    UploadedFile,
     UseGuards,
-    UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { BoundedIntPipe } from '../../common/bounded-int.pipe';
 import { SearchQueryPipe } from '../../common/search-query.pipe';
-import { MAX_PHOTO_BYTES, MAX_SEARCH_LENGTH } from '../../common/validation.constants';
+import { MAX_SEARCH_LENGTH } from '../../common/validation.constants';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
 import { RateLimit } from '../auth/decorators/rate-limit.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { SeasonsService } from '../seasons/seasons.service';
-import { StorageService } from '../storage/storage.service';
 import { CelebritiesService } from './celebrities.service';
 import { BulkCelebritiesDto } from './dto/bulk-celebrities.dto';
 import { CreateCelebrityDto } from './dto/create-celebrity.dto';
@@ -39,31 +31,8 @@ import { UpdateCelebrityDto } from './dto/update-celebrity.dto';
 export class CelebritiesController {
     constructor(
         private readonly celebritiesService: CelebritiesService,
-        private readonly storage: StorageService,
         private readonly seasons: SeasonsService,
     ) {}
-
-    // Admin-only: upload/replace a celebrity photo (multipart field "file").
-    @Post(':id/photo')
-    @UseGuards(AdminGuard)
-    @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_PHOTO_BYTES } }))
-    async uploadPhoto(
-        // The id becomes a Storage path: only a real celebrity id may reach it.
-        @Param('id', ParseUUIDPipe) id: string,
-        @UploadedFile(
-            new ParseFilePipe({
-                validators: [
-                    new MaxFileSizeValidator({ maxSize: MAX_PHOTO_BYTES }),
-                    // Raster formats only: an SVG served from the bucket can carry script.
-                    new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp|gif)$/ }),
-                ],
-            }),
-        )
-        file: Express.Multer.File,
-    ) {
-        const url = await this.storage.uploadCelebrityPhoto(id, file);
-        return this.celebritiesService.setPhoto(id, url);
-    }
 
     @Post()
     @UseGuards(AdminGuard)
