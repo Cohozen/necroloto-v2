@@ -73,6 +73,13 @@ Socle (the block at the end of `AGENTS.md`):
   (except the nested DTO classes of one payload, see AGENTS.md)
 - a relative import where a project alias exists; a dependency added for a few lines of code
 
+Deploy order (`apps/api/DEPLOY.md`, "Ordre API / web"):
+- web code calling a route, or sending/reading a field, that the same diff adds to the API: the web
+  goes live minutes before Railway, so the API part must be pushed first, in its own push
+- an API route or DTO field removed while the web in prod may still use it: the web stops using it
+  first, the API removal comes in a later push; a field made required that the web in prod does not
+  send yet counts as a removal
+
 Repo:
 - a secret or a real key committed; `.env*` files other than `.env.example` added
 - `useImportType` re-enabled in `biome.json`

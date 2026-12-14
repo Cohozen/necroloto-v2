@@ -78,3 +78,23 @@ node -e "const d=require(require.resolve('dotenv',{paths:['apps/web']}));const f
 
 Un run annulé (un nouveau push sur `main` avant la fin du précédent) compte comme un échec : seul
 le dernier commit est déployé.
+
+### 3. Ordre API / web
+
+Les deux réglages font attendre la CI aux deux plateformes, ils ne fixent pas d'ordre entre elles.
+Vercel construit pendant la CI et met en ligne dès qu'elle est verte, Railway ne commence qu'après
+(build de l'image puis migrations) : **le web arrive quelques minutes avant l'API**. La PWA et les
+onglets ouverts gardent en plus l'ancien web pendant des heures, voire des jours.
+
+L'API reste donc toujours compatible avec le web déjà en prod, et un changement de contrat se fait
+en deux pushes :
+
+- **Le web utilise une nouvelle route ou un nouveau champ** : pousser l'API d'abord, attendre que
+  Railway l'ait mise en ligne, puis pousser le web qui l'appelle.
+- **L'API retire une route ou un champ** : pousser d'abord le web qui ne s'en sert plus, puis
+  retirer côté API dans un push ultérieur, une fois les anciens onglets et la PWA mis à jour
+  (exemple : lot 8, `GET /users/me` puis le retrait des champs d'identité dépréciés).
+
+Un déploiement piloté par GitHub Actions (Railway puis Vercel) ne couvrirait que le premier sens et
+ne dispense pas de la compatibilité avec les anciens clients : écarté. Un job qui attendrait l'API
+avant Vercel bloquerait Railway, qui attend tous les workflows du commit.

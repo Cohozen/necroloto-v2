@@ -262,6 +262,12 @@ The socle "Git" rules apply. Project specifics:
 - Keep each commit green (build + relevant tests pass) so `git bisect` / rollback stays useful.
 - Separate mechanical changes (formatting, renames) from behavioural ones.
 - **A push to `main` deploys prod** (Railway + Vercel): never without Corentin's explicit go.
+- **API/web contract changes ship in two pushes.** Both platforms wait for the same CI and Vercel
+  goes live minutes before Railway; the PWA and open tabs also keep the old web for days. So the
+  API stays compatible with the web already in prod: a route or field the web starts to use is
+  pushed (and live on Railway) before the web code that calls it; a route or field the API drops
+  leaves the web first, and the API removal waits for a later push (precedent: lot 8, `GET
+  /users/me` then the deprecated identity fields). Detail in `apps/api/DEPLOY.md`.
 
 ## Known debt
 
