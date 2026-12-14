@@ -14,7 +14,7 @@ export class MembershipService {
 
     async create(createMembershipDto: CreateMembershipDto, viewerId: string) {
         const { userId, circleId, code } = createMembershipDto;
-        if (userId !== viewerId) {
+        if (userId !== undefined && userId !== viewerId) {
             throw new ForbiddenException('You can only join a circle yourself');
         }
         const circle = await this.prisma.circle.findUnique({
@@ -26,7 +26,7 @@ export class MembershipService {
         }
 
         const membership = await this.prisma.membership.create({
-            data: { userId, circleId, role: 'MEMBER' },
+            data: { userId: viewerId, circleId, role: 'MEMBER' },
             include: {
                 user: { select: publicUserSelect },
                 circle: true,

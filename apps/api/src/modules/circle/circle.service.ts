@@ -77,7 +77,7 @@ export class CircleService {
     async create(createCircleDto: CreateCircleDto, viewerId: string) {
         const { creatorUserId, ...rest } = createCircleDto;
         // The creator is always the caller, so a circle never starts without an admin.
-        if (creatorUserId && creatorUserId !== viewerId) {
+        if (creatorUserId !== undefined && creatorUserId !== viewerId) {
             throw new ForbiddenException('A circle can only be created by yourself');
         }
         const code = await this.generateUniqueCode();

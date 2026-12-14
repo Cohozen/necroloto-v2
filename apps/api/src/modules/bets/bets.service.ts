@@ -121,10 +121,10 @@ export class BetsService {
     }
 
     async create(createBetDto: CreateBetDto, viewerId: string) {
-        const { celebrityIds = [], ...betData } = createBetDto;
+        const { celebrityIds = [], userId, ...betData } = createBetDto;
 
         // The bet belongs to the caller, in a circle they are a member of.
-        if (betData.userId !== viewerId) {
+        if (userId !== undefined && userId !== viewerId) {
             throw new ForbiddenException('A bet can only be created for yourself');
         }
         const membership = await this.prisma.membership.findFirst({
@@ -146,6 +146,7 @@ export class BetsService {
             bet = await this.prisma.bet.create({
                 data: {
                     ...betData,
+                    userId: viewerId,
                     CelebritiesOnBet: {
                         create: ids.map((celebrityId) => ({ celebrityId })),
                     },

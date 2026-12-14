@@ -44,7 +44,7 @@ export class CreateCircleDto {
     @Max(MAX_BET_CELEBRITIES)
     maxBetCelebrities?: number;
 
-    /** Clerk-resolved creator; added as the circle's first ADMIN member. */
+    /** Deprecated, removal planned: the caller comes from the JWT. Still checked when sent, for clients older than GET /users/me. */
     @IsOptional()
     @IsString()
     creatorUserId?: string;

@@ -18,6 +18,12 @@ export class UsersController {
         return this.usersService.create(createUserDto, viewer.clerkId);
     }
 
+    /** The caller's own row, or an empty body before provisioning. */
+    @Get('me')
+    findMe(@CurrentViewer() viewer: Viewer) {
+        return this.usersService.findByClerkId(viewer.clerkId, viewer.clerkId);
+    }
+
     @Get('clerk/:clerkId')
     findByClerkId(@Param('clerkId') clerkId: string, @CurrentViewer() viewer: Viewer) {
         return this.usersService.findByClerkId(clerkId, viewer.clerkId);

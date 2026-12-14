@@ -28,7 +28,8 @@ export class UsersService {
 
     async create(createUserDto: CreateUserDto, viewerClerkId: string) {
         // The row is provisioned for the JWT's own account, never another one.
-        if (createUserDto.clerkId !== viewerClerkId) {
+        const { clerkId, ...profile } = createUserDto;
+        if (clerkId !== undefined && clerkId !== viewerClerkId) {
             throw new ForbiddenException('You can only provision your own account');
         }
 
@@ -38,7 +39,7 @@ export class UsersService {
         // case we relink the existing row instead of hitting the unique(email)
         // constraint.
         const existingByClerk = await this.prisma.user.findUnique({
-            where: { clerkId: createUserDto.clerkId },
+            where: { clerkId: viewerClerkId },
         });
         if (existingByClerk) return existingByClerk;
 
@@ -59,7 +60,7 @@ export class UsersService {
                 return this.prisma.user.update({
                     where: { id: existingByEmail.id },
                     data: {
-                        clerkId: createUserDto.clerkId,
+                        clerkId: viewerClerkId,
                         // Backfill profile fields only when the row lacks them.
                         image: existingByEmail.image ?? createUserDto.image,
                         username: existingByEmail.username ?? createUserDto.username,
@@ -71,7 +72,7 @@ export class UsersService {
         }
 
         const created = await this.prisma.user.create({
-            data: { ...createUserDto, email: verifiedEmail },
+            data: { ...profile, clerkId: viewerClerkId, email: verifiedEmail },
         });
         // Genuinely new player (not a re-login or email relink) → welcome them.
         this.events.emit(NotificationEvents.UserWelcomed, {

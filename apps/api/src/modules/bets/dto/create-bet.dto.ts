@@ -2,8 +2,10 @@ import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Max, Min } from 'cl
 import { MAX_BET_CELEBRITIES, MAX_BET_YEAR, MIN_BET_YEAR } from '../bets.constants';
 
 export class CreateBetDto {
+    /** Deprecated, removal planned: the caller comes from the JWT. Still checked when sent, for clients older than GET /users/me. */
+    @IsOptional()
     @IsString()
-    userId: string;
+    userId?: string;
 
     @IsString()
     circleId: string;
