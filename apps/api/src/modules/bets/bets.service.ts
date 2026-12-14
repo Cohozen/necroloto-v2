@@ -185,6 +185,9 @@ export class BetsService {
         await this.assertNoDeceased(ids, bet.year);
 
         await this.prisma.$transaction([
+            // Row lock first: two concurrent replaces would otherwise both delete,
+            // then both insert, and keep the union of their picks.
+            this.prisma.$queryRaw`SELECT 1 FROM "Bet" WHERE id = ${betId} FOR UPDATE`,
             this.prisma.celebritiesOnBet.deleteMany({ where: { betId } }),
             ...ids.map((celebrityId) =>
                 this.prisma.celebritiesOnBet.create({ data: { betId, celebrityId } }),

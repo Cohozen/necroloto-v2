@@ -97,11 +97,40 @@ describe('Bet picks', () => {
             .expect(400);
     });
 
-    it('refuses more than 50 picks', async () => {
+    it('accepts 50 approved picks and refuses 51, on create and on replace', async () => {
         const { alice, circle } = await seed();
-        const ids = Array.from({ length: 51 }, (_, index) => `id-${index}`);
+        const celebrities = await Promise.all(
+            Array.from({ length: 51 }, (_, index) => createCelebrity(prisma, `Pick ${index}`)),
+        );
+        const ids = celebrities.map((celebrity) => celebrity.id);
 
         await postBet(alice, circle.id, ids).expect(400);
+        const created = await postBet(alice, circle.id, ids.slice(0, 50)).expect(201);
+        await request(app.getHttpServer())
+            .patch(`/bets/${created.body.id}/celebrities`)
+            .set(TEST_CLERK_ID_HEADER, alice.clerkId)
+            .send({ celebrities: ids })
+            .expect(400);
+
+        expect(await prisma.celebritiesOnBet.count({ where: { betId: created.body.id } })).toBe(50);
+    });
+
+    it('keeps one list when two replaces of the same bet race', async () => {
+        const { alice, circle } = await seed();
+        const celebrities = await Promise.all(
+            Array.from({ length: 6 }, (_, index) => createCelebrity(prisma, `Race ${index}`)),
+        );
+        const ids = celebrities.map((celebrity) => celebrity.id);
+        const created = await postBet(alice, circle.id, [ids[0]]).expect(201);
+        const replace = (picks: string[]) =>
+            request(app.getHttpServer())
+                .patch(`/bets/${created.body.id}/celebrities`)
+                .set(TEST_CLERK_ID_HEADER, alice.clerkId)
+                .send({ celebrities: picks });
+
+        await Promise.all([replace(ids.slice(0, 3)), replace(ids.slice(3, 6))]);
+
+        expect(await prisma.celebritiesOnBet.count({ where: { betId: created.body.id } })).toBe(3);
     });
 
     it('rejects a year outside the plausible range with 400', async () => {
