@@ -22,7 +22,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "dev": "tsc -p tsconfig.json --watch",
-        "test": "tsc -p tsconfig.json && node --test \"test/*.test.mjs\""
+        "test": "tsc -p tsconfig.json && TZ=Pacific/Auckland node --test \"test/*.test.mjs\""
     },
     "devDependencies": {
         "typescript": "^6.0.3"
