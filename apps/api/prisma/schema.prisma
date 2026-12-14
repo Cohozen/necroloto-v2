@@ -160,6 +160,7 @@ model Bet {
   CelebritiesOnBet CelebritiesOnBet[]
 
   @@unique([userId, circleId, year])
+  @@index([circleId, year])
 }
 
 model CelebritiesOnBet {
@@ -172,6 +173,7 @@ model CelebritiesOnBet {
   celebrity   Celebrity @relation(fields: [celebrityId], references: [id])
 
   @@id([betId, celebrityId])
+  @@index([celebrityId])
 }
 
 model Circle {
@@ -239,4 +241,5 @@ model Membership {
   joinedAt DateTime       @default(now())
 
   @@unique([userId, circleId])
+  @@index([circleId])
 }
