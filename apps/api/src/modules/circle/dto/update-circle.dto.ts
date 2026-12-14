@@ -1,6 +1,17 @@
-import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+    IsBoolean,
+    IsEnum,
+    IsInt,
+    IsOptional,
+    IsString,
+    Max,
+    MaxLength,
+    Min,
+    ValidateIf,
+} from 'class-validator';
 import { CircleStatus, CircleVisibility } from '@/prisma/enums';
 import { MAX_NAME_LENGTH } from '../../../common/validation.constants';
+import { MAX_BET_CELEBRITIES, MIN_BET_CELEBRITIES } from '../../bets/bets.constants';
 
 export class UpdateCircleDto {
     @IsOptional()
@@ -27,4 +38,11 @@ export class UpdateCircleDto {
     @IsOptional()
     @IsBoolean()
     betsVisible?: boolean;
+
+    // Only an absent field is skipped: `null` must be a 400, not reach the non-null column.
+    @ValidateIf((_, value) => value !== undefined)
+    @IsInt()
+    @Min(MIN_BET_CELEBRITIES)
+    @Max(MAX_BET_CELEBRITIES)
+    maxBetCelebrities?: number;
 }

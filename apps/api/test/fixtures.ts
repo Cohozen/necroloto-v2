@@ -18,7 +18,12 @@ export function createUser(prisma: PrismaService, name: string) {
 export async function createCircle(
     prisma: PrismaService,
     members: { id: string }[],
-    settings: { betsVisible?: boolean; allowEdit?: boolean; allowNewBet?: boolean } = {},
+    settings: {
+        betsVisible?: boolean;
+        allowEdit?: boolean;
+        allowNewBet?: boolean;
+        maxBetCelebrities?: number;
+    } = {},
 ) {
     const [admin, ...others] = members;
     return prisma.circle.create({
@@ -27,6 +32,7 @@ export async function createCircle(
             allowNewBet: settings.allowNewBet ?? false,
             allowEdit: settings.allowEdit ?? false,
             betsVisible: settings.betsVisible ?? true,
+            ...(settings.maxBetCelebrities && { maxBetCelebrities: settings.maxBetCelebrities }),
             memberships: {
                 create: [
                     { userId: admin.id, role: 'ADMIN' },
@@ -37,26 +43,40 @@ export async function createCircle(
     });
 }
 
+function seasonDates(phase: 'betting' | 'season-open' | 'closed', now: number) {
+    switch (phase) {
+        case 'betting':
+            return {
+                betStart: now - DAY,
+                betEnd: now + 10 * DAY,
+                open: now + 20 * DAY,
+                close: now + 300 * DAY,
+            };
+        case 'closed':
+            return {
+                betStart: now - 400 * DAY,
+                betEnd: now - 390 * DAY,
+                open: now - 380 * DAY,
+                close: now - 10 * DAY,
+            };
+        case 'season-open':
+            return {
+                betStart: now - 40 * DAY,
+                betEnd: now - 30 * DAY,
+                open: now - 20 * DAY,
+                close: now + 300 * DAY,
+            };
+    }
+}
+
 /**
  * A season for the current UTC year, positioned around now: `betting` (bets
- * open, season not revealed yet) or `season-open` (bets closed, revealed).
+ * open, season not revealed yet), `season-open` (bets closed, revealed) or
+ * `closed` (season over).
  */
-export function createSeason(prisma: PrismaService, phase: 'betting' | 'season-open') {
+export function createSeason(prisma: PrismaService, phase: 'betting' | 'season-open' | 'closed') {
     const now = Date.now();
-    const dates =
-        phase === 'betting'
-            ? {
-                  betStart: now - DAY,
-                  betEnd: now + 10 * DAY,
-                  open: now + 20 * DAY,
-                  close: now + 300 * DAY,
-              }
-            : {
-                  betStart: now - 40 * DAY,
-                  betEnd: now - 30 * DAY,
-                  open: now - 20 * DAY,
-                  close: now + 300 * DAY,
-              };
+    const dates = seasonDates(phase, now);
 
     return prisma.season.create({
         data: {

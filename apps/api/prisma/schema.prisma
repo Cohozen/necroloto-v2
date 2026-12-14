@@ -183,6 +183,8 @@ model Circle {
   allowNewBet Boolean
   allowEdit   Boolean          @default(false)
   betsVisible Boolean          @default(true)
+  /// Most celebrities a bet of this circle may list (1–100, admin-set).
+  maxBetCelebrities Int        @default(50)
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 

@@ -40,6 +40,8 @@ export interface CircleSummary {
     allowEdit: boolean;
     /** Whether new bets may still be created in this circle. */
     allowNewBet: boolean;
+    /** Most celebrities a bet of this circle may list. */
+    maxBetCelebrities: number;
     /** Whether the season's betting window is currently open for this year. */
     bettingOpen: boolean;
     /** Lifecycle phase of the season for this year (drives the draft UI). */
@@ -154,6 +156,7 @@ export class CircleService {
                     isLeader: mine?.rank === 1,
                     allowEdit: circle.allowEdit,
                     allowNewBet: circle.allowNewBet,
+                    maxBetCelebrities: circle.maxBetCelebrities,
                     bettingOpen,
                     seasonPhase,
                     revealed,
@@ -228,6 +231,7 @@ export class CircleService {
     }
 
     async update(id: string, updateCircleDto: UpdateCircleDto) {
+        await this.assertCanChangeBetLimit(id, updateCircleDto);
         return this.prisma.circle.update({
             where: { id },
             data: updateCircleDto,
@@ -239,6 +243,28 @@ export class CircleService {
                 },
             },
         });
+    }
+
+    /**
+     * The bet limit changes only while bets of the active year can be written: the betting
+     * window, or the open season with the circle's "editable list" flag (the value this same
+     * update sets, if any). The settings form sends every field, so resending the stored value
+     * is not a change.
+     */
+    private async assertCanChangeBetLimit(id: string, dto: UpdateCircleDto): Promise<void> {
+        if (dto.maxBetCelebrities === undefined) return;
+        const circle = await this.prisma.circle.findUnique({
+            where: { id },
+            select: { maxBetCelebrities: true, allowEdit: true },
+        });
+        if (!circle || circle.maxBetCelebrities === dto.maxBetCelebrities) return;
+
+        const phase = await this.seasons.getSeasonPhase(await this.seasons.getActiveYear());
+        if (phase === 'betting') return;
+        if (phase === 'season-open' && (dto.allowEdit ?? circle.allowEdit)) return;
+        throw new ForbiddenException(
+            'La limite de célébrités ne se modifie que pendant la période de paris ou quand la liste est modifiable.',
+        );
     }
 
     async updateMemberRole(circleId: string, userId: string, dto: UpdateMemberRoleDto) {

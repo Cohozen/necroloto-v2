@@ -87,6 +87,17 @@ export class BetsService {
         return unique;
     }
 
+    /** A bet of a circle lists at most the circle's `maxBetCelebrities` picks (de-duplicated ids). */
+    private assertWithinCircleLimit(
+        celebrityIds: string[],
+        circle: { maxBetCelebrities: number } | null,
+    ): void {
+        if (!circle || celebrityIds.length <= circle.maxBetCelebrities) return;
+        throw new BadRequestException(
+            `Ce cercle limite les paris à ${circle.maxBetCelebrities} célébrités.`,
+        );
+    }
+
     /**
      * Refuses a bet that lists an already-deceased celebrity. We trust the stored
      * `Celebrity.death` (no Wikidata call) — a Wikidata proposal is enriched inline,
@@ -131,6 +142,7 @@ export class BetsService {
         await this.assertCanBet(betData.year, 'create', circle?.allowNewBet);
 
         const ids = await this.resolveCelebrityIds(celebrityIds, viewerId);
+        this.assertWithinCircleLimit(ids, circle);
         await this.assertNoDeceased(ids, betData.year);
 
         let bet: { id: string };
@@ -182,6 +194,7 @@ export class BetsService {
         await this.assertCanBet(bet.year, 'edit', bet.Circle?.allowEdit);
 
         const ids = await this.resolveCelebrityIds(celebrityIds, viewerId);
+        this.assertWithinCircleLimit(ids, bet.Circle);
         await this.assertNoDeceased(ids, bet.year);
 
         await this.prisma.$transaction([
