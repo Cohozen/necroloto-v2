@@ -103,6 +103,19 @@ describe('Account and circle access', () => {
                 .expect(400);
         });
 
+        it('accepts a Clerk-hosted avatar and refuses any other image URL', async () => {
+            const bob = await createUser(prisma, 'bob');
+
+            await as(bob.clerkId)
+                .patch(`/users/${bob.id}`)
+                .send({ image: 'https://img.clerk.com/avatar' })
+                .expect(200);
+            await as(bob.clerkId)
+                .patch(`/users/${bob.id}`)
+                .send({ image: 'https://tracker.example/pixel.gif' })
+                .expect(400);
+        });
+
         it.each([
             ['GET', '/users'],
             ['GET', '/users/:id'],

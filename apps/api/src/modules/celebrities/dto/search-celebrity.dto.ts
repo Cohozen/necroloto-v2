@@ -1,8 +1,10 @@
-import { IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
+import { MAX_SEARCH_LENGTH } from '../../../common/validation.constants';
 
 export class SearchCelebrityDto {
     @IsOptional()
     @IsString()
+    @MaxLength(MAX_SEARCH_LENGTH)
     name?: string;
 
     @IsOptional()
@@ -10,6 +12,6 @@ export class SearchCelebrityDto {
     isAlive?: boolean;
 
     @IsOptional()
-    @IsNumber()
+    @IsInt()
     birthYear?: number;
 }

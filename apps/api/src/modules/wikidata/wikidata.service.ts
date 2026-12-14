@@ -59,7 +59,7 @@ export class WikidataService {
             const batch = ids.slice(i, i + 50);
             const url =
                 `${this.api}?action=wbgetentities&format=json` +
-                `&ids=${batch.join('|')}` +
+                `&ids=${encodeURIComponent(batch.join('|'))}` +
                 `&props=labels|descriptions|claims&languages=fr|en`;
             const json = await this.fetchJson(url);
             const entities = (json?.entities ?? {}) as Record<string, RawEntity>;
@@ -149,7 +149,7 @@ export class WikidataService {
             const batch = unique.slice(i, i + 50);
             const url =
                 `${this.api}?action=wbgetentities&format=json` +
-                `&ids=${batch.join('|')}&props=labels&languages=fr|en`;
+                `&ids=${encodeURIComponent(batch.join('|'))}&props=labels&languages=fr|en`;
             const json = await this.fetchJson(url);
             const entities = (json?.entities ?? {}) as Record<string, RawEntity>;
             for (const [qid, entity] of Object.entries(entities)) {

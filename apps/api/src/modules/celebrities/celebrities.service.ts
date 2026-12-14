@@ -1,5 +1,10 @@
 import { ageInYears, calculPointByCelebrity, deathYear } from '@necroloto/shared';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+    ConflictException,
+    ForbiddenException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Prisma } from '@/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -75,6 +80,9 @@ export class CelebritiesService {
      * When a `wikidataId` is given the row is enriched inline (dates/photo/role).
      */
     async propose(dto: ProposeCelebrityDto, viewerId: string | null) {
+        const isMine = (row: { proposedBy: string | null }) =>
+            !!viewerId && row.proposedBy === viewerId;
+
         if (dto.wikidataId) {
             const existing = await this.prisma.celebrity.findUnique({
                 where: { wikidataId: dto.wikidataId },
@@ -83,15 +91,24 @@ export class CelebritiesService {
                 if (existing.status === 'REJECTED') {
                     throw new ForbiddenException('Cette célébrité a déjà été refusée.');
                 }
+                // Another player's proposal stays private to them (and the admins).
+                if (existing.status === 'PENDING' && !isMine(existing)) {
+                    throw new ConflictException(
+                        'Cette célébrité est déjà proposée et attend sa validation.',
+                    );
+                }
                 return existing;
             }
         } else {
-            const existing = await this.prisma.celebrity.findFirst({
+            const sameName = await this.prisma.celebrity.findMany({
                 where: { name: { equals: dto.name, mode: 'insensitive' } },
             });
-            // Reuse a non-rejected same-name row; ignore rejected ones so a fresh
-            // proposal is still possible after an unrelated rejection.
-            if (existing && existing.status !== 'REJECTED') return existing;
+            // Reuse an approved row or one of the viewer's own proposals. A rejected
+            // or someone else's pending row is never returned: a fresh proposal is made.
+            const reusable = sameName.find(
+                (row) => row.status === 'APPROVED' || (row.status === 'PENDING' && isMine(row)),
+            );
+            if (reusable) return reusable;
         }
 
         let celebrity: { id: string };
@@ -100,7 +117,6 @@ export class CelebritiesService {
                 data: {
                     name: dto.name,
                     birth: dto.birth,
-                    photo: dto.photo,
                     role: dto.role,
                     category: dto.category,
                     wikidataId: dto.wikidataId,

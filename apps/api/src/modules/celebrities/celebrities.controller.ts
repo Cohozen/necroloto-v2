@@ -1,4 +1,5 @@
 import {
+    BadRequestException,
     Body,
     Controller,
     DefaultValuePipe,
@@ -17,6 +18,7 @@ import {
     UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { MAX_SEARCH_LENGTH } from '../../common/validation.constants';
 import type { Viewer } from '../auth/auth.types';
 import { CurrentViewer } from '../auth/decorators/current-viewer.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
@@ -108,8 +110,12 @@ export class CelebritiesController {
     // Read-only, so any authenticated user may call it — the bet-draft proposal
     // flow searches Wikidata first.
     @Get('wikidata/search')
-    searchWikidata(@Query('name') name: string) {
-        return this.celebritiesService.searchWikidata(name);
+    searchWikidata(@Query('name') name?: string) {
+        const trimmed = name?.trim() ?? '';
+        if (trimmed.length > MAX_SEARCH_LENGTH)
+            throw new BadRequestException('Recherche trop longue.');
+        if (!trimmed) return [];
+        return this.celebritiesService.searchWikidata(trimmed);
     }
 
     // Admin-only: fill birth/death/photo from Wikidata and link the entity.
