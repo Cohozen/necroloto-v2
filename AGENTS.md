@@ -60,9 +60,11 @@ Railway, web on Vercel, **a push on `main` deploys both**.
   account). Biome also formats YAML (2-space indent): a 4-space workflow fails `pnpm lint`.
 - Integration checks (need `apps/api/.env`, run against the **local** Supabase, mostly read-only):
   `node apps/api/scripts/verify-phase3.mjs`, `verify-auth.mjs`, `verify-storage.mjs`,
-  `verify-jobs.mjs` (needs `dist/`, i.e. `pnpm --filter necroloto-api build` first).
-  `verify-facets.mjs` enriches a sample from Wikidata and checks the facet filters; doubles as a
-  local backfill helper (also needs `dist/`).
+  `verify-jobs.mjs`, `verify-wikidata.mjs` (needs `dist/`, i.e. `pnpm --filter necroloto-api build`
+  first). `verify-facets.mjs` enriches a sample from Wikidata and checks the facet filters; doubles
+  as a local backfill helper (also needs `dist/`). `verify-enrich.mjs` and
+  `verify-death-detection.mjs` (also need `dist/`) write a throwaway celebrity to the local DB and
+  clean it up.
 
 ## Local dev environment
 

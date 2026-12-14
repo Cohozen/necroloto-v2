@@ -193,11 +193,10 @@ points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved o
 - **Hardening**: `app.useSecurityHeaders()` in `configure-app`; `verifyToken` gets
   `authorizedParties` from `FRONTEND_ORIGIN` (`common/frontend-origins.ts`; unset disables the `azp`
   check and warns, so it stays set on Railway); CORS without credentials; every Wikidata/Commons
-  fetch times out after 15 s; a re-hosted Commons photo or an admin upload must be
-  jpeg/png/webp/gif ≤ 5 MB (no SVG; the upload path id is a UUID); `AdminGuard` logs Clerk lookup
+  fetch times out after 15 s; a re-hosted Commons photo must be
+  jpeg/png/webp/gif ≤ 5 MB (no SVG; the storage path id is a UUID); `AdminGuard` logs Clerk lookup
   failures. The user profile `image` must be an `https://img.clerk.com/` URL.
-- Known gaps: Commons download is buffered before the size check when `Content-Length` is missing,
-  and an uploaded photo keeps the client-declared mimetype.
+- Known gap: Commons download is buffered before the size check when `Content-Length` is missing.
 
 ## Users
 
@@ -268,7 +267,7 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
 
 Additive by default (nullable columns, columns with a default, new tables) so a prod deploy is safe: Railway runs
 `prisma migrate deploy` in pre-deploy, before the new code starts. A unique constraint on existing
-data needs a dedupe script run first (precedent: `scripts/dedupe-clerk-ids.mjs --apply` before
+data needs a dedupe run first (precedent: a one-off script, since removed, ran before
 `add_user_clerkid_unique`); a migration can also dedupe in SQL itself (`add_circle_code_unique`
 reassigns duplicate codes, oldest circle keeps it; a correlated subquery such as `WHERE c.id IS NOT
 NULL` is needed for PostgreSQL to draw a new random value per row).

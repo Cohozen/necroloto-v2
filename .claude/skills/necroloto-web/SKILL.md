@@ -175,8 +175,7 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
   - **Edit form** (`CelebrityForm`): ISO dates; `WikidataSearchDialog` → enrich; "Retirer la
     source" (`useUnlinkWikidata`); for a linked fiche, the Wikidata photo in the portrait,
     "Synchroniser la photo" (`photoOnly`) and "Tout synchroniser" (`forcePhoto`), read-only
-    Catégorie/Nationalité (`IconField` `readOnly`). Edit/create routes use `max-w-6xl`. Photo upload
-    (`POST /celebrities/:id/photo`, multipart) is **not wired** — the client only does JSON.
+    Catégorie/Nationalité (`IconField` `readOnly`). Edit/create routes use `max-w-6xl`.
   - **Seasons** (`/admin/seasons/*`): `SeasonForm` (`year`, optional `name`, four `datetime-local`
     dates, client-side ordering check; the server is the authority). Status badge via
     `seasonStatus` (`upcoming` / `open` / `bets-open` / `closed`).
