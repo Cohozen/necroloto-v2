@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EXTERNAL_FETCH_TIMEOUT_MS } from '../../common/validation.constants';
+import { WIKIDATA_IDS_PER_REQUEST } from './wikidata.constants';
 
 export interface WikidataSummary {
     /** Wikidata entity id, e.g. "Q42". */
@@ -53,11 +54,11 @@ export class WikidataService {
         return summaries.sort((a, b) => Number(b.isHuman) - Number(a.isHuman));
     }
 
-    /** Fetches and parses entities for the given Q-ids (batched by 50). */
+    /** Fetches and parses entities for the given Q-ids (batched per request limit). */
     async getEntities(ids: string[]): Promise<WikidataSummary[]> {
         const out: WikidataSummary[] = [];
-        for (let i = 0; i < ids.length; i += 50) {
-            const batch = ids.slice(i, i + 50);
+        for (let i = 0; i < ids.length; i += WIKIDATA_IDS_PER_REQUEST) {
+            const batch = ids.slice(i, i + WIKIDATA_IDS_PER_REQUEST);
             const url =
                 `${this.api}?action=wbgetentities&format=json` +
                 `&ids=${encodeURIComponent(batch.join('|'))}` +
@@ -146,8 +147,8 @@ export class WikidataService {
         const out = new Map<string, string>();
         const unique = [...new Set(qids)];
         if (unique.length === 0) return out;
-        for (let i = 0; i < unique.length; i += 50) {
-            const batch = unique.slice(i, i + 50);
+        for (let i = 0; i < unique.length; i += WIKIDATA_IDS_PER_REQUEST) {
+            const batch = unique.slice(i, i + WIKIDATA_IDS_PER_REQUEST);
             const url =
                 `${this.api}?action=wbgetentities&format=json` +
                 `&ids=${encodeURIComponent(batch.join('|'))}&props=labels&languages=fr|en`;
@@ -177,7 +178,8 @@ export class WikidataService {
     }
 
     /**
-     * Fetches JSON, retrying on rate-limit/transient errors (429/503) with backoff.
+     * Fetches JSON, retrying on rate-limit/transient errors (429/503) with backoff,
+     * and throws on a MediaWiki `error` payload so a failure never reads as empty.
      * Wikidata trips a per-IP rate limiter under bulk load and then 429s every
      * subsequent call; honouring `Retry-After` (or an exponential fallback) lets a
      * bulk sync ride out the limit instead of cascading into all-errors.
@@ -189,7 +191,16 @@ export class WikidataService {
                 headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
                 signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
             });
-            if (res.ok) return res.json();
+            if (res.ok) {
+                const json = await res.json();
+                // MediaWiki reports API errors (bad ids, too many ids…) with HTTP 200.
+                if (json?.error) {
+                    const code = json.error.code ?? 'unknown';
+                    this.logger.error(`Wikidata API error (${code}): ${url}`);
+                    throw new Error(`Wikidata API error: ${code}`);
+                }
+                return json;
+            }
 
             const retryable = res.status === 429 || res.status === 503;
             if (retryable && attempt < maxAttempts) {

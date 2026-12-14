@@ -2,11 +2,13 @@ import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common'
 import { Prisma, type SyncJobType } from '@/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CelebritiesService } from '../celebrities/celebrities.service';
+import { DeathScanFailedError } from './death-scan-failed.error';
 import { Semaphore } from './semaphore';
 
 /** Summary returned by a death scan, persisted into the job's `result`. */
 export interface DeathScanSummary {
     checked: number;
+    failed: number;
     newDeaths: { id: string; name: string; death: string }[];
 }
 
@@ -158,8 +160,9 @@ export class JobsService implements OnApplicationBootstrap {
                 data: {
                     status: 'SUCCEEDED',
                     total: summary.checked,
-                    processed: summary.checked,
+                    processed: summary.checked - summary.failed,
                     succeeded: summary.newDeaths.length,
+                    failed: summary.failed,
                     result: summary as unknown as Prisma.InputJsonValue,
                     finishedAt: new Date(),
                 },
@@ -171,6 +174,7 @@ export class JobsService implements OnApplicationBootstrap {
                     where: { id: job.id },
                     data: {
                         status: 'FAILED',
+                        ...this.failedScanCounts(e),
                         error: e instanceof Error ? e.message : 'Erreur inconnue',
                         finishedAt: new Date(),
                     },
@@ -178,5 +182,11 @@ export class JobsService implements OnApplicationBootstrap {
                 .catch(() => undefined);
             throw e;
         }
+    }
+
+    /** Counts of a scan where every Wikidata batch failed, so its row doesn't read "0 tracked". */
+    private failedScanCounts(e: unknown): { total?: number; failed?: number } {
+        if (!(e instanceof DeathScanFailedError)) return {};
+        return { total: e.summary.checked, failed: e.summary.failed };
     }
 }

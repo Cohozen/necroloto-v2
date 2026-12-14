@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { WikidataService } from './wikidata.service';
 
 function mockWikidataResponse(body: unknown): void {
@@ -38,5 +39,20 @@ describe('WikidataService.resolveLabel', () => {
 
         mockWikidataResponse({});
         await expect(service.resolveLabel('Q33999')).resolves.toBeUndefined();
+    });
+});
+
+describe('WikidataService.getEntities', () => {
+    const service = new WikidataService();
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('rejects on a MediaWiki error carried by an HTTP 200 body', async () => {
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        mockWikidataResponse({ error: { code: 'no-such-entity' } });
+
+        await expect(service.getEntities(['Q1'])).rejects.toThrow(
+            'Wikidata API error: no-such-entity',
+        );
     });
 });

@@ -1,11 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import type { Celebrity } from '@/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CelebritiesService } from '../celebrities/celebrities.service';
+import { DeathScanFailedError } from '../jobs/death-scan-failed.error';
 import { JobsService } from '../jobs/jobs.service';
 import { type CelebrityDiedEvent, NotificationEvents } from '../notifications/events';
-import { WikidataService } from '../wikidata/wikidata.service';
+import { WIKIDATA_IDS_PER_REQUEST } from '../wikidata/wikidata.constants';
+import { WikidataService, type WikidataSummary } from '../wikidata/wikidata.service';
 
 export interface DetectedDeath {
     id: string;
@@ -14,6 +17,8 @@ export interface DetectedDeath {
 }
 export interface DeathDetectionResult {
     checked: number;
+    /** Tracked celebrities left unchecked because their Wikidata batch failed. */
+    failed: number;
     newDeaths: DetectedDeath[];
 }
 
@@ -52,39 +57,64 @@ export class DeathDetectionService {
 
     /**
      * Checks all tracked-but-alive celebrities and records any newly found death.
-     * Idempotent: already-recorded deaths are skipped. Returns a run summary.
+     * Idempotent: already-recorded deaths are skipped. A failed Wikidata batch is
+     * logged and counted in `failed` without stopping the other batches; the scan
+     * only throws (`DeathScanFailedError`, with the counts) when every batch failed. Returns a run summary.
      */
     async run(): Promise<DeathDetectionResult> {
         const tracked = await this.prisma.celebrity.findMany({
             where: { wikidataId: { not: null }, death: null },
         });
-        if (tracked.length === 0) return { checked: 0, newDeaths: [] };
+        if (tracked.length === 0) return { checked: 0, failed: 0, newDeaths: [] };
 
         const byQid = new Map(tracked.map((c) => [c.wikidataId as string, c]));
-        const summaries = await this.wikidata.getEntities([...byQid.keys()]);
-
+        const qids = [...byQid.keys()];
         const newDeaths: DetectedDeath[] = [];
-        for (const summary of summaries) {
-            if (!summary.death) continue;
-            const celebrity = byQid.get(summary.wikidataId);
-            if (!celebrity || celebrity.death) continue;
+        let failed = 0;
+        let lastError: unknown;
 
-            await this.prisma.celebrity.update({
-                where: { id: celebrity.id },
-                data: { death: summary.death },
-            });
-            await this.celebrities.recalculatePoints(celebrity.id);
-
-            this.events.emit(NotificationEvents.CelebrityDied, {
-                celebrityId: celebrity.id,
-                deathYear: summary.death.getUTCFullYear(),
-            } satisfies CelebrityDiedEvent);
-
-            const death = summary.death.toISOString().slice(0, 10);
-            this.logger.log(`Detected death: ${celebrity.name} (${death})`);
-            newDeaths.push({ id: celebrity.id, name: celebrity.name, death });
+        for (let i = 0; i < qids.length; i += WIKIDATA_IDS_PER_REQUEST) {
+            const batch = qids.slice(i, i + WIKIDATA_IDS_PER_REQUEST);
+            let summaries: WikidataSummary[];
+            try {
+                summaries = await this.wikidata.getEntities(batch);
+            } catch (e) {
+                lastError = e;
+                failed += batch.length;
+                const reason = e instanceof Error ? e.message : String(e);
+                this.logger.warn(`Wikidata batch of ${batch.length} failed: ${reason}`);
+                continue;
+            }
+            for (const summary of summaries) {
+                const celebrity = byQid.get(summary.wikidataId);
+                if (!summary.death || !celebrity) continue;
+                newDeaths.push(await this.recordDeath(celebrity, summary.death));
+            }
         }
 
-        return { checked: tracked.length, newDeaths };
+        if (failed === qids.length) {
+            throw new DeathScanFailedError(
+                { checked: tracked.length, failed, newDeaths },
+                lastError,
+            );
+        }
+        return { checked: tracked.length, failed, newDeaths };
+    }
+
+    private async recordDeath(celebrity: Celebrity, deathDate: Date): Promise<DetectedDeath> {
+        await this.prisma.celebrity.update({
+            where: { id: celebrity.id },
+            data: { death: deathDate },
+        });
+        await this.celebrities.recalculatePoints(celebrity.id);
+
+        this.events.emit(NotificationEvents.CelebrityDied, {
+            celebrityId: celebrity.id,
+            deathYear: deathDate.getUTCFullYear(),
+        } satisfies CelebrityDiedEvent);
+
+        const death = deathDate.toISOString().slice(0, 10);
+        this.logger.log(`Detected death: ${celebrity.name} (${death})`);
+        return { id: celebrity.id, name: celebrity.name, death };
     }
 }

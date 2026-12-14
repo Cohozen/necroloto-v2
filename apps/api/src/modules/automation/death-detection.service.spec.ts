@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { CelebritiesService } from '../celebrities/celebrities.service';
+import { DeathScanFailedError } from '../jobs/death-scan-failed.error';
 import type { JobsService } from '../jobs/jobs.service';
 import { NotificationEvents } from '../notifications/events';
 import type { WikidataService } from '../wikidata/wikidata.service';
@@ -29,7 +30,11 @@ describe('DeathDetectionService', () => {
 
     it('only looks up tracked celebrities that are still alive', async () => {
         prisma.celebrity.findMany.mockResolvedValue([]);
-        await expect(service.run()).resolves.toEqual({ checked: 0, newDeaths: [] });
+        await expect(service.run()).resolves.toEqual({
+            checked: 0,
+            failed: 0,
+            newDeaths: [],
+        });
         expect(prisma.celebrity.findMany).toHaveBeenCalledWith({
             where: { wikidataId: { not: null }, death: null },
         });
@@ -57,6 +62,7 @@ describe('DeathDetectionService', () => {
         });
         expect(result).toEqual({
             checked: 1,
+            failed: 0,
             newDeaths: [{ id: 'c1', name: 'Jane Doe', death: '2026-12-31' }],
         });
     });
@@ -104,7 +110,7 @@ describe('DeathDetectionService', () => {
 
         const result = await service.run();
 
-        expect(result).toEqual({ checked: 1, newDeaths: [] });
+        expect(result).toEqual({ checked: 1, failed: 0, newDeaths: [] });
         expect(prisma.celebrity.update).not.toHaveBeenCalled();
         expect(celebrities.recalculatePoints).not.toHaveBeenCalled();
         expect(events.emit).not.toHaveBeenCalled();
@@ -133,11 +139,12 @@ describe('DeathDetectionService', () => {
 
         expect(first).toEqual({
             checked: 2,
+            failed: 0,
             newDeaths: [{ id: 'c1', name: 'Jane Doe', death: '2026-05-05' }],
         });
         expect(store[0].death).toBe(death);
         expect(store[1].death).toBeNull();
-        expect(second).toEqual({ checked: 1, newDeaths: [] });
+        expect(second).toEqual({ checked: 1, failed: 0, newDeaths: [] });
         expect(wikidata.getEntities).toHaveBeenLastCalledWith(['Q2']);
         expect(prisma.celebrity.update).toHaveBeenCalledTimes(1);
         expect(events.emit).toHaveBeenCalledTimes(1);
@@ -157,19 +164,86 @@ describe('DeathDetectionService', () => {
         expect(celebrities.recalculatePoints).toHaveBeenCalledTimes(2);
     });
 
-    // Known limit (not a bug of this lot): getEntities is one batched call; a Wikidata
-    // failure makes the whole run reject, and the JobsService records it as FAILED.
-    it('propagates a Wikidata failure so the scan job is recorded as failed', async () => {
-        prisma.celebrity.findMany.mockResolvedValue([
-            { id: 'c1', name: 'A', wikidataId: 'Q1', death: null },
-        ]);
-        wikidata.getEntities.mockRejectedValue(new Error('wikidata 503'));
-        await expect(service.run()).rejects.toThrow('wikidata 503');
-        expect(prisma.celebrity.update).not.toHaveBeenCalled();
+    describe('batching', () => {
+        const tracked = (count: number) =>
+            Array.from({ length: count }, (_, i) => ({
+                id: `c${i + 1}`,
+                name: `Celebrity ${i + 1}`,
+                wikidataId: `Q${i + 1}`,
+                death: null,
+            }));
+
+        it('splits more than 50 tracked ids into several getEntities calls of at most 50', async () => {
+            prisma.celebrity.findMany.mockResolvedValue(tracked(120));
+            wikidata.getEntities.mockResolvedValue([]);
+
+            const result = await service.run();
+
+            expect(wikidata.getEntities).toHaveBeenCalledTimes(3);
+            const sizes = wikidata.getEntities.mock.calls.map((call) => call[0].length);
+            expect(sizes).toEqual([50, 50, 20]);
+            expect(result).toEqual({ checked: 120, failed: 0, newDeaths: [] });
+        });
+
+        it('keeps the deaths of good batches when another batch fails, and counts the failure', async () => {
+            prisma.celebrity.findMany.mockResolvedValue(tracked(60));
+            const death = new Date('2026-04-04T00:00:00Z');
+            let rejectSecond: (e: Error) => void = () => undefined;
+            wikidata.getEntities.mockImplementation((qids: string[]) => {
+                if (qids.includes('Q1')) return Promise.resolve([{ wikidataId: 'Q1', death }]);
+                return new Promise((_, reject) => {
+                    rejectSecond = reject;
+                });
+            });
+            jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+            const running = service.run();
+            await new Promise<void>((resolve) => setImmediate(resolve));
+            // The first batch's death is already written while the second one is pending.
+            expect(wikidata.getEntities).toHaveBeenCalledTimes(2);
+            expect(prisma.celebrity.update).toHaveBeenCalledWith({
+                where: { id: 'c1' },
+                data: { death },
+            });
+            expect(celebrities.recalculatePoints).toHaveBeenCalledWith('c1');
+            expect(events.emit).toHaveBeenCalledWith(NotificationEvents.CelebrityDied, {
+                celebrityId: 'c1',
+                deathYear: 2026,
+            });
+
+            rejectSecond(new Error('wikidata 503'));
+            const result = await running;
+
+            expect(prisma.celebrity.update).toHaveBeenCalledTimes(1);
+            expect(result).toEqual({
+                checked: 60,
+                failed: 10,
+                newDeaths: [{ id: 'c1', name: 'Celebrity 1', death: '2026-04-04' }],
+            });
+        });
+
+        it('rethrows the last error when every batch fails, so the job is recorded as failed', async () => {
+            prisma.celebrity.findMany.mockResolvedValue(tracked(60));
+            wikidata.getEntities
+                .mockRejectedValueOnce(new Error('first'))
+                .mockRejectedValueOnce(new Error('wikidata 503'));
+            jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+            const error = await service.run().catch((e: unknown) => e);
+            expect(error).toBeInstanceOf(DeathScanFailedError);
+            expect((error as DeathScanFailedError).message).toBe('wikidata 503');
+            expect((error as DeathScanFailedError).summary).toEqual({
+                checked: 60,
+                failed: 60,
+                newDeaths: [],
+            });
+            expect(wikidata.getEntities).toHaveBeenCalledTimes(2);
+            expect(prisma.celebrity.update).not.toHaveBeenCalled();
+        });
     });
 
     it('scan() runs the detection through the job recorder', async () => {
-        const summary = { checked: 0, newDeaths: [] };
+        const summary = { checked: 0, failed: 0, newDeaths: [] };
         jobs.recordDeathScan.mockImplementation((run: () => Promise<unknown>) => run());
         prisma.celebrity.findMany.mockResolvedValue([]);
         await expect(service.scan()).resolves.toEqual(summary);
@@ -177,7 +251,7 @@ describe('DeathDetectionService', () => {
     });
 
     it('scheduled() runs a scan', async () => {
-        jobs.recordDeathScan.mockResolvedValue({ checked: 2, newDeaths: [] });
+        jobs.recordDeathScan.mockResolvedValue({ checked: 2, failed: 0, newDeaths: [] });
         await service.scheduled();
         expect(jobs.recordDeathScan).toHaveBeenCalledTimes(1);
     });

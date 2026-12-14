@@ -62,6 +62,7 @@ try {
     console.log('\n[2] Death scan recording (recordDeathScan)');
     const fakeSummary = {
         checked: 5,
+        failed: 1,
         newDeaths: [{ id: 'x', name: 'Test', death: '2026-01-01' }],
     };
     const result = await jobs.recordDeathScan(async () => fakeSummary);
@@ -73,8 +74,11 @@ try {
     createdJobs.push(scanJob.id);
     ok(scanJob.status === 'SUCCEEDED', `death-scan job status = ${scanJob.status}`);
     ok(
-        scanJob.total === 5 && scanJob.succeeded === 1,
-        'death-scan counters (checked/newDeaths) stored',
+        scanJob.total === 5 &&
+            scanJob.processed === 4 &&
+            scanJob.succeeded === 1 &&
+            scanJob.failed === 1,
+        'death-scan counters (checked/failed/newDeaths) stored',
     );
 
     console.log('\n[3] findRecent / findOne');

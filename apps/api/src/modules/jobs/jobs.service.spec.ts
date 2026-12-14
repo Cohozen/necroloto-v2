@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { CelebritiesService } from '../celebrities/celebrities.service';
+import { DeathScanFailedError } from './death-scan-failed.error';
 import { JobsService } from './jobs.service';
 
 /** Lets the fire-and-forget worker finish. */
@@ -226,6 +227,7 @@ describe('JobsService', () => {
             prisma.syncJob.create.mockResolvedValue({ id: 'j1' });
             const summary = {
                 checked: 4,
+                failed: 0,
                 newDeaths: [{ id: 'c1', name: 'Jane', death: '2026-01-01' }],
             };
 
@@ -241,7 +243,49 @@ describe('JobsService', () => {
                     total: 4,
                     processed: 4,
                     succeeded: 1,
+                    failed: 0,
                     result: summary,
+                    finishedAt: expect.any(Date),
+                },
+            });
+        });
+
+        it('records failed and counts only the verified ones as processed', async () => {
+            prisma.syncJob.create.mockResolvedValue({ id: 'j1' });
+            const summary = { checked: 120, failed: 50, newDeaths: [] };
+
+            await service.recordDeathScan(async () => summary);
+
+            expect(prisma.syncJob.update).toHaveBeenCalledWith({
+                where: { id: 'j1' },
+                data: expect.objectContaining({
+                    status: 'SUCCEEDED',
+                    total: 120,
+                    processed: 70,
+                    succeeded: 0,
+                    failed: 50,
+                }),
+            });
+        });
+
+        it('writes total and failed on the FAILED row of a scan where every batch failed', async () => {
+            prisma.syncJob.create.mockResolvedValue({ id: 'j1' });
+            const error = new DeathScanFailedError(
+                { checked: 60, failed: 60, newDeaths: [] },
+                new Error('wikidata 503'),
+            );
+            await expect(
+                service.recordDeathScan(async () => {
+                    throw error;
+                }),
+            ).rejects.toBe(error);
+            expect(prisma.syncJob.update).toHaveBeenCalledWith({
+                where: { id: 'j1' },
+                data: {
+                    status: 'FAILED',
+                    error: 'wikidata 503',
+                    total: 60,
+                    failed: 60,
                     finishedAt: expect.any(Date),
                 },
             });
