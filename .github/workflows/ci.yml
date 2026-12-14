@@ -1,8 +1,8 @@
 name: CI
 
-# A push to main deploys prod (Railway + Vercel) whatever this workflow says:
-# it reports, it does not gate. The web e2e suite (Playwright) needs the Clerk
-# e2e account and stays local.
+# A push to main deploys prod (Railway + Vercel). This workflow gates it only
+# once "Wait for CI" (Railway) and Deployment Checks (Vercel) are turned on in
+# their dashboards: see apps/api/DEPLOY.md.
 on:
   push:
     branches: [main]
@@ -48,3 +48,48 @@ jobs:
       - run: pnpm --filter necroloto-web test
       - run: pnpm --filter necroloto-api test
       - run: pnpm --filter necroloto-api test:e2e
+
+  web-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      # Same stand-in as above: the e2e API reseeds necroloto_test on it.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # Clerk DEV instance only (never the prod keys) and its dedicated e2e account.
+    env:
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.E2E_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.E2E_CLERK_SECRET_KEY }}
+      CLERK_JWT_KEY: ${{ secrets.E2E_CLERK_JWT_KEY }}
+      LOGIN_TEST: ${{ secrets.E2E_LOGIN_TEST }}
+      PASSWORD_TEST: ${{ secrets.E2E_PASSWORD_TEST }}
+    steps:
+      - name: Require the Clerk e2e secrets
+        run: |
+          for name in VITE_CLERK_PUBLISHABLE_KEY CLERK_SECRET_KEY CLERK_JWT_KEY LOGIN_TEST PASSWORD_TEST; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing secret for $name (see apps/api/DEPLOY.md, CI section)"
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Vite serves @necroloto/shared from its dist/, which a clean checkout lacks.
+      - run: pnpm --filter @necroloto/shared build
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: pnpm --filter necroloto-web test:e2e
