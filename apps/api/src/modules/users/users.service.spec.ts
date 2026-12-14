@@ -55,7 +55,7 @@ describe('UsersService.create', () => {
         clerkReports([{ emailAddress: 'alice@example.test', status: 'unverified' }]);
 
         await service.create(
-            { clerkId: 'clerk_alice', email: 'someone-else@example.test' },
+            { clerkId: 'clerk_alice', email: 'alice@example.test' },
             'clerk_alice',
         );
 

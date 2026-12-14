@@ -28,6 +28,8 @@ test.describe('Bet draft without a season', () => {
         await expect(
             page.getByText('🔒 Les paris ne sont pas ouverts pour cette saison.'),
         ).toBeVisible();
+        // The list itself is frozen, not only the (already disabled when empty) save button.
+        await expect(page.getByRole('button', { name: /Alpha Fixture/ })).toBeDisabled();
         await expect(page.getByRole('button', { name: /Valider/ })).toBeDisabled();
     });
 });
