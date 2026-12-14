@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { AdminCelebrity } from '@/types/admin';
@@ -30,6 +31,8 @@ export function CelebrityTable({
     const selectedOnPage = celebrities.filter((c) => selectedIds.has(c.id)).length;
     const allSelected = celebrities.length > 0 && selectedOnPage === celebrities.length;
     const someSelected = selectedOnPage > 0 && !allSelected;
+    const selectAllState = someSelected ? 'indeterminate' : allSelected;
+    const selectAllId = useId();
 
     return (
         <>
@@ -43,7 +46,7 @@ export function CelebrityTable({
                         )}
                     >
                         <Checkbox
-                            checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                            checked={selectAllState}
                             onCheckedChange={onToggleAll}
                             aria-label="Tout sélectionner"
                         />
@@ -72,11 +75,14 @@ export function CelebrityTable({
 
             {/* Mobile: stacked cards with large touch targets. */}
             <div className="flex flex-col gap-3 md:hidden">
-                <label className="flex items-center gap-2.5 px-1 text-[13px] font-semibold text-ink-3">
+                <label
+                    htmlFor={selectAllId}
+                    className="flex items-center gap-2.5 px-1 text-[13px] font-semibold text-ink-3"
+                >
                     <Checkbox
-                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                        id={selectAllId}
+                        checked={selectAllState}
                         onCheckedChange={onToggleAll}
-                        aria-label="Tout sélectionner"
                     />
                     Tout sélectionner
                 </label>
