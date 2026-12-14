@@ -57,10 +57,11 @@ Clerk de dev, jamais de prod : `E2E_CLERK_PUBLISHABLE_KEY` (`pk_test_…`), `E2E
 (le compte e2e). Sans eux, le job échoue en nommant le secret manquant.
 
 Depuis la racine du dépôt, cette commande les copie depuis les fichiers locaux sans les afficher
-(elle refuse une clé qui n'est pas de dev) :
+(elle refuse une clé qui n'est pas de dev ou une valeur absente ; elle ne contient aucun `!`, que zsh
+interpréterait comme une expansion d'historique) :
 
 ```bash
-node -e "const d=require(require.resolve('dotenv',{paths:['apps/web']}));const fs=require('fs');const {spawnSync}=require('child_process');const v={...d.parse(fs.readFileSync('apps/web/.env.local')),...d.parse(fs.readFileSync('apps/web/.env.test.local')),...d.parse(fs.readFileSync('apps/api/.env'))};if(!v.CLERK_SECRET_KEY.startsWith('sk_test_')||!v.VITE_CLERK_PUBLISHABLE_KEY.startsWith('pk_test_'))throw new Error('not the Clerk dev keys');for(const [n,k] of [['E2E_CLERK_PUBLISHABLE_KEY','VITE_CLERK_PUBLISHABLE_KEY'],['E2E_CLERK_SECRET_KEY','CLERK_SECRET_KEY'],['E2E_CLERK_JWT_KEY','CLERK_JWT_KEY'],['E2E_LOGIN_TEST','LOGIN_TEST'],['E2E_PASSWORD_TEST','PASSWORD_TEST']]){const r=spawnSync('gh',['secret','set',n],{input:v[k],stdio:['pipe','inherit','inherit']});if(r.status)process.exit(r.status)}"
+node -e "const d=require(require.resolve('dotenv',{paths:['apps/web']}));const fs=require('fs');const {spawnSync}=require('child_process');const v={...d.parse(fs.readFileSync('apps/web/.env.local')),...d.parse(fs.readFileSync('apps/web/.env.test.local')),...d.parse(fs.readFileSync('apps/api/.env'))};if(v.CLERK_SECRET_KEY.startsWith('sk_test_')===false||v.VITE_CLERK_PUBLISHABLE_KEY.startsWith('pk_test_')===false)throw new Error('not the Clerk dev keys');for(const [n,k] of [['E2E_CLERK_PUBLISHABLE_KEY','VITE_CLERK_PUBLISHABLE_KEY'],['E2E_CLERK_SECRET_KEY','CLERK_SECRET_KEY'],['E2E_CLERK_JWT_KEY','CLERK_JWT_KEY'],['E2E_LOGIN_TEST','LOGIN_TEST'],['E2E_PASSWORD_TEST','PASSWORD_TEST']]){if(v[k]===undefined||v[k]==='')throw new Error('missing '+k);const r=spawnSync('gh',['secret','set',n],{input:v[k],stdio:['pipe','inherit','inherit']});if(r.status)process.exit(r.status)}"
 ```
 
 ### 2. Attendre la CI avant de déployer
