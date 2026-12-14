@@ -53,7 +53,12 @@ non câblé côté web.
 
 ## 🛠️ Tech / dette
 
-- `pnpm lint` est rouge (3 erreurs Biome préexistantes).
+- `pnpm lint` est rouge (4 erreurs Biome préexistantes, une sévérité de règle a changé avec Biome 2.6).
+- `pnpm audit` : 7 avis restants, outillage de dev sous jest / `@nestjs/cli` et `effect` tiré par la
+  CLI Prisma 7 ; corrigé seulement dans Prisma 8 (encore en RC), à migrer à sa sortie stable.
+- TypeScript 7 bloqué tant que `ts-jest` exige `typescript <7`.
+- Image de prod en Node 22 alors que le dev et les tests de l'API exigent Node ≥ 24.9 : envisager de
+  passer l'image à Node 24.
 - Couverture de tests encore mince : le harnais e2e (API + Playwright) existe, mais ne couvre que le
   secret des paris, les verrous, la visibilité PENDING et le draft.
 - Scripts ponctuels de la migration Neon (`migrate-data.mjs`, `verify-parity.mjs`,

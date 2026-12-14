@@ -11,16 +11,15 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
 
 - Vite + React 19 + TS, **TanStack Router** (file-based routes in `src/routes/`,
   `routeTree.gen.ts` generated — git-tracked but Biome-ignored), **TanStack Query**, Tailwind v4
-  (`@tailwindcss/vite`), shadcn/ui (new-york), Clerk (`@clerk/clerk-react`).
+  (`@tailwindcss/vite`), shadcn/ui (new-york), Clerk (`@clerk/react` 6, Core 3).
 - ⚠️ **`@necroloto/shared` is CommonJS** (`"type": "commonjs"`): its barrel uses `__exportStar`,
-  which rollup/esbuild can't analyze → import the subpath `@necroloto/shared/scoring`.
-  `vite.config.ts` needs `optimizeDeps.include: ['@necroloto/shared/scoring']` (dev) **and**
-  `build.commonjsOptions.include: [/node_modules/, /packages\/shared/]` (build — the workspace dep
-  is linked outside `node_modules`).
+  which bundlers can't analyze statically → import the subpath `@necroloto/shared/scoring`.
+  `vite.config.ts` needs `optimizeDeps.include: ['@necroloto/shared/scoring']` (dev). Vite 8
+  (Rolldown) bundles the linked CJS workspace dep natively, so no `build.commonjsOptions`.
 - Env (`apps/web/.env.local`): `VITE_API_URL`, `VITE_CLERK_PUBLISHABLE_KEY`,
   `VITE_VAPID_PUBLIC_KEY`. Talking to a real backend also needs `http://localhost:5173` in the
   API's `FRONTEND_ORIGIN`.
-- Biome: `css.parser.tailwindDirectives: true` parses Tailwind v4 at-rules; `routeTree.gen.ts` and
+- Biome 2.6 (Markdown formatting off on purpose, it would rewrite the docs and the AGENTS.md socle block): `css.parser.tailwindDirectives: true` parses Tailwind v4 at-rules; `routeTree.gen.ts` and
   `docs/mockups/**` are ignored; `src/components/ui/**` has a11y overrides for vendored shadcn.
 - Checks: `pnpm --filter necroloto-web build` (`tsc -b`) and the Playwright e2e
   (`pnpm --filter necroloto-web test:e2e`, `playwright.config.ts`, specs in `e2e/`). Playwright
@@ -175,10 +174,11 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
 ## Auth
 
 - `ClerkProvider` is mounted **only if** `VITE_CLERK_PUBLISHABLE_KEY` is set
-  (`src/lib/auth/clerk.ts`). The gate lives in `src/routes/_app.tsx` (`SignedIn` /
-  `RedirectToSignIn`). `main.tsx` sets `signInUrl`/`signUpUrl` + fallback redirects to `/dashboard`.
+  (`src/lib/auth/clerk.ts`). The gate lives in `src/routes/_app.tsx` (`<Show when="signed-in">` /
+  `<Show when="signed-out">` + `RedirectToSignIn`; `SignedIn`/`SignedOut` do not exist in Core 3). `main.tsx` sets `signInUrl`/`signUpUrl` + fallback redirects to `/dashboard`.
 - Custom forms (no Clerk widget) in `src/components/auth/` (`SignInForm`/`SignUpForm`/
-  `ForgotPasswordForm`), on the headless `useSignIn`/`useSignUp` hooks, inside the marketing
+  `ForgotPasswordForm`), on the headless `useSignIn`/`useSignUp` hooks imported from `@clerk/react/legacy` (the main exports are
+  the new signal-based API, without `isLoaded`/`signIn.create`/`setActive`), inside the marketing
   `AuthLayout`. Google SSO via `authenticateWithRedirect` (`auth/sso.ts`) → `/sso-callback`
   (`AuthenticateWithRedirectCallback`). Shared bits: `AuthField`, `GoogleButton`, `AuthFeedback`
   (`getClerkErrorMessage` + `AuthErrorBanner` + `AuthFormLoader`).
@@ -186,4 +186,7 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
   `complete`, `prepareEmailAddressVerification({ strategy: 'email_code' })` and an OTP step
   (`attemptEmailAddressVerification`, "Renvoyer" resend). Forgot-password: `reset_password_email_code`
   (request code → OTP via `ui/input-otp` + new password).
+- `getToken()` throws `ClerkOfflineError` offline instead of returning `null`. `e2e/auth.spec.ts`
+  covers the anonymous redirect and the sign-in form (`setupClerkTestingToken`); sign-up, password
+  reset and Google OAuth are manual checks.
 - ⚠️ These routes **require Clerk keys**: without `ClerkProvider` the hooks throw.

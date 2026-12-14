@@ -179,7 +179,7 @@ verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmail
 - `NotificationsService.create`/`createMany` (the single convergence point for every notification
   type) fire-and-forget `PushService.sendToUsers(userIds, payload)` after the DB write: a new
   notification type needs **no push wiring**.
-- `PushService` (lib `web-push`, VAPID) is a **no-op without `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`**
+- `PushService` (lib `web-push` 4, ESM-only: `import * as webpush`; covered by `push.service.spec.ts`; VAPID) is a **no-op without `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`**
   (boot warns). Subscriptions live in `PushSubscription` (`endpoint @unique`, `p256dh`/`auth`,
   owned by `userId`); endpoints answering **404/410 are pruned** on send.
 - API (global `ClerkAuthGuard` + `@CurrentUserId()`): `POST /push/subscribe` (upsert by endpoint),
