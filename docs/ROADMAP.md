@@ -73,5 +73,19 @@ non câblé côté web.
   - `Circle.code` n'a pas de contrainte unique (migration de dédoublonnage à prévoir) ;
   - les contrôles d'autorisation précèdent les écritures sans être dans la même opération BDD
     (fenêtre de course) ;
+  - include `user: true` : e-mail et `clerkId` exposés (voir le premier point) ;
+  - endpoint Web Push non validé (SSRF aveugle, abonnements illimités, l'upsert réattribue un
+    endpoint existant) ; endpoints push journalisés ;
+  - pagination sans plafond (`take` du catalogue, `limit` de deaths/feed) ;
+  - aucun rate limiting : proxy `wikidata/search`, force brute des codes de cercle via
+    `GET /circle/code/:code`, codes tirés avec `Math.random` ;
+  - un admin de cercle peut retirer ou rétrograder le dernier admin via
+    `/circle/:id/members/:userId` ;
+  - URL libres pour la photo d'une proposition et l'image de profil ;
+  - `year` non borné (un entier énorme donne un 500) ; `wikidataId` non validé (`^Q\d+$`) et non
+    encodé dans `getEntities` ;
+  - `authorizedParties` absent de `verifyToken`, CORS ouvert si `FRONTEND_ORIGIN` est vide,
+    `app.useSecurityHeaders()` (Nest 12) non activé, fetch Wikidata/Commons sans timeout ;
+  - conteneur Docker en root ; pnpm 11.6.0 visé par des avis de sécurité ;
   - un non-membre qui ouvre un cercle public voit un classement vide et un bouton « Inviter » sans
     code ;

@@ -12,7 +12,8 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
 - `Celebrity.status` (`CelebrityStatus` PENDING/APPROVED/REJECTED, **default APPROVED** so
   legacy/admin-created rows are inert) + `proposedBy` (a soft `User.id`, **no FK**) + `proposedAt`.
 - A player adds a missing celebrity from the bet draft via `CelebritiesService.propose`
-  (`POST /celebrities/propose`): created PENDING, immediately usable in their bet.
+  (`POST /celebrities/propose`): created PENDING, immediately usable in their bet. The DTO refuses `death` (400): a PENDING scores,
+  so only Wikidata enrichment or an admin records a death.
 - **Dedup**: a Wikidata pick reuses any existing row for that `wikidataId @unique` (refused if that
   entity is already REJECTED; a P2002 race re-fetches the existing row, like `UsersService.create`);
   a manual entry reuses an exact case-insensitive name match. With a `wikidataId` the row is
@@ -51,6 +52,10 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   nationalities. Admin **status** and the **wikidata** axis are independent params.
 - `GET /celebrities/catalogue` (bet draft): living only (`death: null`), alphabetical, name search,
   facets, `take`/`skip`; same visibility as `findAll`.
+- **Player-facing celebrity lists** (`findAll`, `findCataloguePage`, `search`; `POST
+  /celebrities/search` answers 201, it is a POST) include `bettorCountInclude` (`CelebritiesOnBet`
+  `{ points }` only). The leaderboard returns each bet's id and owner, so a `betId` next to a
+  celebrity would rebuild the secret picks. The admin list and `deathFeed` are separate payloads.
 
 ## Seasons and the active year
 
@@ -74,8 +79,9 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   (`SeasonsService.getSeasonPhase`: `none` / `before` / `betting` / `season-open` / `closed`) via
   `assertCanBet(year, mode, flag)`: during `betting` create/edit are **always** allowed; during
   `season-open` they need the circle flag (`allowNewBet` to join late, `allowEdit` to finish an
-  existing bet — the "rallonge"); `before`/`closed` → 403; `none` (no season) → the flag is the only
-  gate. The front mirrors this from `CircleSummary.seasonPhase` (+ `allowEdit`/`allowNewBet`).
+  existing bet — the "rallonge"); `before`/`closed` → 403; `none` (no season row for the year) → 403 too
+  (`isBettingOpen` is false as well; `CreateBetDto.year` is `@IsInt`). The front mirrors this from
+  `CircleSummary.seasonPhase` (+ `allowEdit`/`allowNewBet`).
 - `assertNoDeceased(ids, year)` runs after `resolveCelebrityIds`, before any write: a celebrity dead
   **before** the season can't be picked (trusts the stored `Celebrity.death`, no Wikidata call). A
   death in the **bet's own year is allowed** (the winning pick); only `deathYear(death) !== bet.year`
@@ -85,6 +91,9 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   the API enforces no cap yet.
 
 ## Bet secrecy (server-side)
+
+`isRevealed` stays true when no season row exists (old seasons such as 2024 stay public; no secret
+bet can be written there anymore).
 
 Other members' picks stay **secret** until the season is revealed (`SeasonsService.isRevealed` →
 `now ≥ openDate`) **and** the circle has `betsVisible`; the viewer always sees their own. Enforced

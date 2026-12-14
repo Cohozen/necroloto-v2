@@ -141,9 +141,13 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
 - **Identity is never trusted from a body or path**: compare it to the JWT's user, and keep list/
   search/get-by-id routes for bets, users and memberships out of the API (skill `necroloto-api`).
 - **Celebrity status governs visibility, never points**: a PENDING row is visible only to its
-  proposer (and admins) and still scores.
+  proposer (and admins) and still scores, so a proposal never carries a `death`.
+- **A player route never returns another player's `betId` next to a celebrity** (the leaderboard
+  exposes bet ids and owners, the pair would rebuild secret picks): player-facing celebrity lists
+  include `bettorCountInclude` (`{ points }` only).
 - **One season = one calendar year**: `Bet.year` stays the key, **no `seasonId` FK on `Bet`**;
-  betting happens *before* the season opens. Season logic is a no-op until a `Season` row exists.
+  betting happens *before* the season opens. Without a `Season` row for the year (phase `none`) bet
+  writes are refused: the season window is the only gate, never the circle flags alone.
 - **Bet writes** go through `assertCanBet` (season phase) and `assertNoDeceased` before any write.
 - **Bet secrecy is server-side**: other members' picks stay hidden until the season is revealed
   **and** the circle has `betsVisible`; never rely on the front to hide them.

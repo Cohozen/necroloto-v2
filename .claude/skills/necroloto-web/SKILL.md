@@ -100,7 +100,8 @@ leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview k
   `GET /celebrities/catalogue`, `CATALOGUE_PAGE = 24`, `IntersectionObserver` sentinel +
   `SectionLoader`). ⚠️ a selected pick on a not-yet-loaded page only shows as checked once scrolled
   to — the `DraftTray` count stays correct. **Read-only** (cards + validate disabled, phase banner)
-  from `CircleSummary.seasonPhase` + `allowEdit`/`allowNewBet`. The "Ajouter une célébrité" button
+  from `CircleSummary.seasonPhase` + `allowEdit`/`allowNewBet`; phase `none` (no season for the year)
+  is locked with its own banner. The "Ajouter une célébrité" button
   (page header, hidden when locked) opens `ProposeCelebrityDialog`: Wikidata search first (reuses
   `useWikidataSearch`, **deceased results disabled** with a "Décédé(e)" badge), manual fallback,
   `useProposeCelebrity`; the returned id joins the selection, pending cards carry an "En attente"

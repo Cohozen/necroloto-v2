@@ -26,6 +26,8 @@ API:
   `proposedAt` exposed outside the admin payload
 - a bet write that skips `assertCanBet` or `assertNoDeceased`; a `seasonId` on `Bet`; a hardcoded
   current year instead of `SeasonsService.getActiveYear()`
+- a player route returning a `betId` (or the full `CelebritiesOnBet`) next to a celebrity; a
+  proposal DTO accepting `death`
 - another member's picks returned before `isRevealed && betsVisible` (any endpoint returning bets
   or bettors)
 - a mutation without the right guard (`AdminGuard` for catalogue/seasons, `CircleAdminGuard` for
