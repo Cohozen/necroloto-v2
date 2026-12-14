@@ -150,13 +150,20 @@ points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved o
   nullable `viewer.userId` is never compared to a nullable column (`proposedBy === viewerId`
   matches `null === null`): guard with `!!viewerId &&`.
 - **Identity comes from the JWT only.** A user id, `clerkId` or `userId` in a body or path is never
-  trusted: compare it to the viewer's user id. Writes act **as the caller**: `POST /bets` (own bet, caller still
+  trusted: compare it to the viewer's user id. Four body fields are **deprecated**, optional and
+  kept only for clients still open: `CreateUserDto.clerkId`, `CreateBetDto.userId`,
+  `CreateMembershipDto.userId`, `CreateCircleDto.creatorUserId`. When present (`!== undefined`, so
+  `""` and `null` too) they must equal the caller, else 403; otherwise they are ignored and the
+  service writes the caller's id / `clerkId`. A new DTO never gets such a field. Writes act **as the caller**: `POST /bets` (own bet, caller still
   a member of the circle), `PATCH /bets/:id/celebrities` (bet owner, still a member), `POST /circle`
   (creator = caller, always `ADMIN`), `POST /membership` (self, the circle `code` is required, role
   always `MEMBER`; `DELETE /membership/:id` stays). There is no `POST /circle/:id/members`: nobody
   adds another user to a circle without their consent. Self-only reads/writes: `GET /bets/user/:userId`,
-  `GET /circle/user/:userId/summary`, `GET /users/clerk/:clerkId`, `PATCH /users/:id` (`email` is not
+  `GET /circle/user/:userId/summary`, `GET /users/me` (the caller's row, empty body before provisioning), `GET /users/clerk/:clerkId` (deprecated), `PATCH /users/:id` (`email` is not
   writable: Clerk owns it).
+- **Pending removal (phase 2)**: delete the four deprecated DTO fields and `GET /users/clerk/:clerkId`
+  once phase 1 is deployed and open tabs / installed PWAs have updated: with
+  `forbidNonWhitelisted`, an old client still sending a field would get 400s.
 - **Other players are exposed through `publicUserSelect`** (`users/public-user.select.ts`: id,
   username, firstname, lastname, image): every payload shared with other players (leaderboard,
   circle members, bettors) selects it, never `user: true`, so email and `clerkId` stay private. The
@@ -201,7 +208,7 @@ points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved o
 ## Users
 
 `POST /users` (`UsersService.create`) is **idempotent** (rate-limited, stores the email only when Clerk reports it verified for that account) and only provisions the JWT's own Clerk id
-(another `clerkId` → 403). It returns the existing row for a known `clerkId`; otherwise, if a row
+(another `clerkId` → 403; the field is optional and deprecated, the JWT's id is used). It returns the existing row for a known `clerkId`; otherwise, if a row
 already holds the email, it **relinks the `clerkId` onto it only when Clerk reports that address
 verified for the account** (`CLERK_SECRET_KEY`, a Clerk lookup in `verifiedEmails`), else **409**
 (clone/migration reconciliation). Emits `user.welcomed` on a genuine new row only.

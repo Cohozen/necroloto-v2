@@ -69,8 +69,10 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
   `queryKeys` (`keys.ts`), TanStack Query hooks (`queries.ts`), `Api*→UI` adapters (`adapters.ts`).
   Reuse this pattern for every new slice.
 - The Clerk user is resolved to a DB `User` and **provisioned on first sign-in** by
-  `CurrentUserProvider` (GET `/users/clerk/:id`, POST `/users` on miss); read it via
-  `useCurrentUser()`.
+  `CurrentUserProvider` (`useMe`: GET `/users/me`, key `queryKeys.users.me(clerkId)`, keyed by Clerk
+  id so another account never reads the previous row; POST `/users` on an empty body); read it via
+  `useCurrentUser()`. Writes (provisioning, bet, circle creation, join) never send the user's id or
+  `clerkId`: the API takes them from the JWT.
 - Joining a circle (`useJoinCircleByCode`) sends the circle `code` to `POST /membership` (the API refuses
   without it, role is always `MEMBER`); the API has no generic bet/membership/user list routes.
 - Aggregates the raw CRUD doesn't expose have dedicated endpoints: `GET /circle/user/:id/summary`

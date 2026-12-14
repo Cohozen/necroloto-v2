@@ -55,8 +55,12 @@ _Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes.
 
 - `pnpm audit` : 7 avis restants, outillage de dev sous jest / `@nestjs/cli` et `effect` tiré par la
   CLI Prisma 7 ; corrigé seulement dans Prisma 8 (encore en RC), à migrer à sa sortie stable.
+- Identité depuis le JWT, phase 2 : supprimer des DTO les quatre champs dépréciés (`clerkId`,
+  `userId` des paris et des adhésions, `creatorUserId`) et la route `GET /users/clerk/:clerkId`.
+  Prérequis : la phase 1 est poussée en prod, puis le temps que les onglets ouverts et les PWA
+  installées se mettent à jour (`forbidNonWhitelisted` renverrait 400 aux anciens clients).
 - TypeScript 7 bloqué tant que `ts-jest` exige `typescript <7`.
-- Couverture de tests à compléter : 17 specs e2e API et 5 Playwright, mais rien sur
+- Couverture de tests à compléter : 18 specs e2e API et 5 Playwright, mais rien sur
   `NotificationsService`, le scheduler de saison, la détection de décès ni les jobs ; pas de tests
   unitaires côté web et seulement 4 tests de scoring.
 - Risques acceptés (connus, pas à coder tant que l'API tourne sur une instance et derrière
