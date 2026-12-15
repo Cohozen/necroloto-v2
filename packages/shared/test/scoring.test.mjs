@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ageInYears, calculPointByCelebrity, deathYear } from '../dist/index.js';
+import { ageInYears, calculPointByCelebrity, deathYear, isTooYoungToBet } from '../dist/index.js';
 
 const d = (s) => new Date(s); // ISO strings parse as UTC midnight
 
@@ -92,4 +92,60 @@ test('deathYear: UTC year around New Year', () => {
     assert.equal(deathYear(d('2025-12-31T19:00:00-05:00')), 2026);
     // Offset ahead of UTC: Jan 1 local is still Dec 31 UTC.
     assert.equal(deathYear(d('2026-01-01T01:00:00+02:00')), 2025);
+});
+
+test('calculPointByCelebrity: the scale switches on the death year (2026 legacy, 2027 decade)', () => {
+    // 87 years old on both sides of New Year 2027.
+    assert.equal(calculPointByCelebrity(d('1939-06-15'), d('2026-12-31')), 1);
+    assert.equal(calculPointByCelebrity(d('1939-06-15'), d('2027-01-01')), 2);
+    // 25 years old: legacy caps at 5, decade gives 8.
+    assert.equal(calculPointByCelebrity(d('2001-06-15'), d('2026-12-31')), 5);
+    assert.equal(calculPointByCelebrity(d('2001-06-15'), d('2027-01-01')), 8);
+});
+
+test('calculPointByCelebrity: decade scale, every bucket boundary from 2027', () => {
+    const death = d('2027-06-15');
+    const bornAged = (years, dayOffset = 0) => {
+        // Born exactly `years` before the death day, shifted by dayOffset days (positive = younger).
+        const birth = new Date(death);
+        birth.setUTCFullYear(birth.getUTCFullYear() - years);
+        birth.setUTCDate(birth.getUTCDate() + dayOffset);
+        return birth;
+    };
+    const expected = [
+        [100, 1],
+        [90, 1],
+        [89, 2],
+        [80, 2],
+        [79, 3],
+        [70, 3],
+        [69, 4],
+        [60, 4],
+        [59, 5],
+        [50, 5],
+        [49, 6],
+        [40, 6],
+        [39, 7],
+        [30, 7],
+        [29, 8],
+        [19, 8],
+        [18, 8],
+        [17, 0],
+        [0, 0],
+    ];
+    for (const [age, points] of expected) {
+        assert.equal(calculPointByCelebrity(bornAged(age), death), points, `age ${age}`);
+    }
+    // One day short of the birthday stays in the younger bucket.
+    assert.equal(calculPointByCelebrity(bornAged(90, 1), death), 2);
+    assert.equal(calculPointByCelebrity(bornAged(30, 1), death), 8);
+    assert.equal(calculPointByCelebrity(bornAged(18, 1), death), 0);
+});
+
+test('isTooYoungToBet: age measured on January 1st of the season, from 2027 only', () => {
+    assert.equal(isTooYoungToBet(d('2009-01-01'), 2027), false); // 18 on Jan 1
+    assert.equal(isTooYoungToBet(d('2009-01-02'), 2027), true); // turns 18 on Jan 2
+    assert.equal(isTooYoungToBet(d('2015-06-15'), 2027), true);
+    assert.equal(isTooYoungToBet(d('1950-06-15'), 2027), false);
+    assert.equal(isTooYoungToBet(d('2015-06-15'), 2026), false); // legacy seasons never block
 });
