@@ -72,15 +72,19 @@ function seasonDates(phase: 'betting' | 'season-open' | 'closed', now: number) {
 /**
  * A season for the current UTC year, positioned around now: `betting` (bets
  * open, season not revealed yet), `season-open` (bets closed, revealed) or
- * `closed` (season over).
+ * `closed` (season over). The row can carry another `year` (dates stay around now).
  */
-export function createSeason(prisma: PrismaService, phase: 'betting' | 'season-open' | 'closed') {
+export function createSeason(
+    prisma: PrismaService,
+    phase: 'betting' | 'season-open' | 'closed',
+    year = new Date().getUTCFullYear(),
+) {
     const now = Date.now();
     const dates = seasonDates(phase, now);
 
     return prisma.season.create({
         data: {
-            year: new Date(now).getUTCFullYear(),
+            year,
             betStartDate: new Date(dates.betStart),
             betEndDate: new Date(dates.betEnd),
             openDate: new Date(dates.open),

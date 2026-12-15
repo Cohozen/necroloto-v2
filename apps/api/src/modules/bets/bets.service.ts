@@ -1,4 +1,4 @@
-import { deathYear } from '@necroloto/shared';
+import { deathYear, isTooYoungToBet, MIN_BETTING_AGE } from '@necroloto/shared';
 import {
     BadRequestException,
     ConflictException,
@@ -100,23 +100,34 @@ export class BetsService {
     }
 
     /**
-     * Refuses a bet that lists an already-deceased celebrity. We trust the stored
-     * `Celebrity.death` (no Wikidata call) — a Wikidata proposal is enriched inline,
-     * so a freshly added dead pick already carries its death date here. A death in
-     * the bet's own year is allowed (it's the winning pick); only deaths from another
-     * year (i.e. already dead before the season) are blocked.
+     * Refuses picks that cannot be bet on for this year. We trust the stored
+     * `Celebrity.birth`/`death` (no Wikidata call) — a Wikidata proposal is enriched
+     * inline, so a freshly added pick already carries its dates here.
+     *  - Already deceased: a death in the bet's own year is allowed (it's the winning
+     *    pick); only deaths from another year (i.e. dead before the season) are blocked.
+     *  - Too young: under 18 on January 1st of the season (decade-scale seasons only).
+     *    A missing birth date is let through.
      */
-    private async assertNoDeceased(celebrityIds: string[], year: number): Promise<void> {
+    private async assertPickable(celebrityIds: string[], year: number): Promise<void> {
         if (celebrityIds.length === 0) return;
-        const deceased = await this.prisma.celebrity.findMany({
-            where: { id: { in: celebrityIds }, death: { not: null } },
-            select: { name: true, death: true },
+        const celebrities = await this.prisma.celebrity.findMany({
+            where: { id: { in: celebrityIds } },
+            select: { name: true, birth: true, death: true },
         });
-        const alreadyDead = deceased.filter((c) => c.death && deathYear(c.death) !== year);
+
+        const alreadyDead = celebrities.filter((c) => c.death && deathYear(c.death) !== year);
         if (alreadyDead.length > 0) {
             const names = alreadyDead.map((c) => c.name).join(', ');
             throw new BadRequestException(
                 `Ces célébrités sont déjà décédées et ne peuvent pas être pariées : ${names}.`,
+            );
+        }
+
+        const tooYoung = celebrities.filter((c) => c.birth && isTooYoungToBet(c.birth, year));
+        if (tooYoung.length > 0) {
+            const names = tooYoung.map((c) => c.name).join(', ');
+            throw new BadRequestException(
+                `Ces célébrités ont moins de ${MIN_BETTING_AGE} ans au 1er janvier ${year} et ne peuvent pas être pariées : ${names}.`,
             );
         }
     }
@@ -140,7 +151,7 @@ export class BetsService {
 
         const ids = await this.resolveCelebrityIds(celebrityIds, viewerId);
         this.assertWithinCircleLimit(ids, circle);
-        await this.assertNoDeceased(ids, betData.year);
+        await this.assertPickable(ids, betData.year);
 
         let bet: { id: string };
         try {
@@ -193,7 +204,7 @@ export class BetsService {
 
         const ids = await this.resolveCelebrityIds(celebrityIds, viewerId);
         this.assertWithinCircleLimit(ids, bet.Circle);
-        await this.assertNoDeceased(ids, bet.year);
+        await this.assertPickable(ids, bet.year);
 
         await this.prisma.$transaction([
             // Row lock first: two concurrent replaces would otherwise both delete,
