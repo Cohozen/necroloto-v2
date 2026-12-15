@@ -31,10 +31,10 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
   `@clerk/testing`'s `clerkSetup`). ⚠️ `signInAsTestUser` waits for `window.Clerk` before
   `clerk.signIn`: on a cold Vite start it appears after `@clerk/testing` starts polling it.
   Specs that need a given season state use the seed helpers of `apps/api/scripts/test-db.cjs`
-  (`setWebSeasonPresent`, `joinWebCircleAsE2eUser`, `addWebCircleMember` — call it after
+  (`setWebSeasonPresent`, `setWebPastSeasonPresent`, `joinWebCircleAsE2eUser`, `addWebCircleMember` — call it after
   `makeE2eUserWebCircleAdmin`; `resetWebMemberships` deletes that member, since the other helpers
   assume the e2e account is the only non-owner user; e.g. `bet-lock.spec.ts`: the draft is locked
-  when the year has no `Season` row). Other players come typed as `ApiPublicUser` (no email, no
+  when the year has no `Season` row; `circle-year-tabs.spec.ts` for the year tabs). The web e2e refuses to start while another Vite dev server of the project runs on 5173 (browser preview): stop it first. Other players come typed as `ApiPublicUser` (no email, no
   `clerkId`) in `types.ts`; the bet limit constants and helpers live in `src/lib/circles/betLimit.ts`.
   `e2e/api-errors.spec.ts` fakes API failures with `page.route`. ⚠️ The landing redirects a
   signed-in visitor to `/dashboard` in the same document: a `page.goto` right after sign-in reloads
@@ -101,8 +101,13 @@ Conventions summarized in `AGENTS.md` ("Front web"). This skill carries the mech
 ## Season year
 
 `useSeasonYear()` (active season's `year`, falling back to `new Date().getFullYear()` while
-loading) drives `/dashboard`, the draft and the leaderboard; `useSeasonYearTabs()` builds the
-leaderboard's year tabs from `GET /seasons`. `CelebrityForm`'s scoring preview and the potential points of a
+loading) drives `/dashboard` and the draft. It follows the API active season, which is N+1 while
+N+1's bets are open, so it is not the circle tabs' default. `useSeasonYearTabs(betYears)` (circle
+`betYears`, optional for an older API) returns `{ years, defaultYear, disabledYears }` through the
+pure `inProgressSeasonYear` (season with `openDate ≤ now ≤ closeDate`) and `pickCircleYearTabs` of
+`adapters.ts`: default = season being played if the circle has bets for it, else the latest bet year
+among the tabs, else the current year; years without bets are disabled (`YearTabs` `disabledYears`,
+`aria-pressed` on the selected one, never disabled). `CelebrityForm`'s scoring preview and the potential points of a
 living celebrity (`celebrityPoints` in `adapters.ts`) use the UTC year, like the scoring; ages come
 from `ageInYears` of `@necroloto/shared/scoring`.
 
@@ -154,7 +159,7 @@ from `ageInYears` of `@necroloto/shared/scoring`.
 - **Circle screens**: the selected `year` is a search param validated on the circle **layout**
   route (`/_app/circles/$id.tsx`), shared by Classement/Paris/Membres/Réglages; `YearTabs` writes
   it, children read it via `getRouteApi('/_app/circles/$id')`, `CircleTabs` forwards it
-  (`search={(prev) => prev}`). Absent → `useSeasonYear`.
+  (`search={(prev) => prev}`). Absent → `defaultYear` of `useSeasonYearTabs`.
   - **Paris** tab (`/circles/$id/bets`, `useCircleBets`): before reveal (or `betsVisible` off) only
     the viewer's bet + a "secret" banner. CSS-columns masonry (`columns-1 md:columns-2 lg:columns-3`
     + `break-inside-avoid`). `LeaderPicksCard` shows portraits and sorts picks deceased-first then

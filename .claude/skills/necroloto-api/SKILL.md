@@ -131,6 +131,11 @@ in `celebrities.findOne` (fiche bettors), `bets.rankByYearAndCircle` (leader ros
 points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved once by
 `ClerkAuthGuard` (see "Authorization and identity").
 
+Circle ranking (`rankByYearAndCircle`): points desc, then `deathCount` desc; only bets equal on both
+share the dense rank (sort `death`: deaths then points). `deathCount` counts only the picks whose
+celebrity died in the bet's own UTC year, never later deaths. Podium, the summary's `myRank` and the
+season-winner notification reuse this ranking.
+
 ## Authorization and identity
 
 - **Layout** (`modules/auth/`): `auth.module.ts`, `auth.types.ts` (`ClerkClaims`, `Viewer`,
@@ -170,7 +175,7 @@ points kept) and `GET /circle/:id/bets`. The viewer is the DB user id resolved o
   circle display name falls back to `'Joueur'`, never the email. The web type is `ApiPublicUser`.
 - **Members-only reads**: `GET /bets/circle/:id/rank` answers `[]` to a non-member; on
   `GET /circle/:id` a non-member gets `code: null` and `memberships: []`. `GET /circle/code/:code`
-  returns the bare circle (rate-limited). `Circle.code` is stripped from bet and fiche includes with Prisma `omit`:
+  returns the bare circle (rate-limited). `GET /circle/:id` also returns `betYears` (distinct years with a bet in the circle, ascending) to members and `[]` to non-members. `Circle.code` is stripped from bet and fiche includes with Prisma `omit`:
   keep it out of any new include that reaches a non-admin.
 - **Route surface is deliberately small.** No generic list/search/get-by-id/PATCH/DELETE on `bets`,
   `circle` (besides `/:id`, `/code/:code`, `/search`, `/:id/bets`, `/:id/members`, the summary) or `membership`, and no
