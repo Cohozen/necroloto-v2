@@ -33,7 +33,7 @@ export default defineConfig({
             timeout: 180_000,
         },
         {
-            command: `pnpm exec vite --port ${WEB_PORT} --strictPort`,
+            command: `pnpm exec vite --port ${WEB_PORT} --strictPort --force`,
             url: WEB_URL,
             env: { VITE_API_URL: `http://localhost:${API_PORT}` },
             reuseExistingServer: false,
