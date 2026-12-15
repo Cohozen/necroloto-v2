@@ -185,9 +185,16 @@ export class CircleService {
         });
         if (!circle) return circle;
         const isMember = circle.memberships.some((membership) => membership.userId === viewerId);
-        if (isMember) return circle;
         // Non-members (a public circle opened from search) see neither the code nor who is in it.
-        return { ...circle, code: null, memberships: [] };
+        if (!isMember) return { ...circle, code: null, memberships: [], betYears: [] };
+        // Years with at least one bet: the web greys out the empty seasons of the year selector.
+        const years = await this.prisma.bet.findMany({
+            where: { circleId: id },
+            distinct: ['year'],
+            select: { year: true },
+            orderBy: { year: 'asc' },
+        });
+        return { ...circle, betYears: years.map((bet) => bet.year) };
     }
 
     /**

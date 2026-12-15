@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CelebritiesService } from '../celebrities/celebrities.service';
 import { SeasonsService } from '../seasons/seasons.service';
 import { publicUserSelect } from '../users/public-user.select';
+import type { RankKeys } from './bets.types';
 import { CreateBetDto } from './dto/create-bet.dto';
 
 export type SortByRank = 'points' | 'death';
@@ -222,6 +223,8 @@ export class BetsService {
     /**
      * Leaderboard for a circle and year. Ported from the prod app
      * (RankBetsByYearWithTotalPoints): dense ranking where tied bets share a rank.
+     * Ties on the main key (points, or deaths with `sort = 'death'`) are broken by the
+     * other one; only bets equal on both share a rank. Deaths count only in the bet's year.
      */
     async rankByYearAndCircle(
         circleId: string,
@@ -237,12 +240,20 @@ export class BetsService {
         const totals = bets.map((b) => ({
             ...b,
             total: b.CelebritiesOnBet.reduce((acc, c) => acc + c.points, 0),
-            deathCount: b.CelebritiesOnBet.filter((c) => !!c.celebrity.death).length,
+            deathCount: b.CelebritiesOnBet.filter(
+                (c) => !!c.celebrity.death && deathYear(c.celebrity.death) === b.year,
+            ).length,
         }));
 
-        const value = (b: (typeof totals)[number]) => (sort === 'death' ? b.deathCount : b.total);
+        const keys = (b: RankKeys) =>
+            sort === 'death' ? [b.deathCount, b.total] : [b.total, b.deathCount];
+        const compare = (a: RankKeys, b: RankKeys) => {
+            const [aMain, aTie] = keys(a);
+            const [bMain, bTie] = keys(b);
+            return bMain - aMain || bTie - aTie;
+        };
 
-        const sorted = [...totals].sort((a, b) => value(b) - value(a));
+        const sorted = [...totals].sort(compare);
 
         // Keep rosters secret until the season is revealed (now ≥ openDate) and
         // the circle has betsVisible — except the viewer's own bet. Totals/ranks
@@ -251,7 +262,7 @@ export class BetsService {
 
         let currentRank = 1;
         return sorted.map((bet, index) => {
-            if (index > 0 && value(bet) !== value(sorted[index - 1])) currentRank += 1;
+            if (index > 0 && compare(sorted[index - 1], bet) !== 0) currentRank += 1;
             const visible = bet.userId === viewerId || revealed;
             return {
                 ...bet,

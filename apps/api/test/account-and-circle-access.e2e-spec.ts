@@ -162,6 +162,33 @@ describe('Account and circle access', () => {
             expect(stranger.body.memberships).toEqual([]);
         });
 
+        it('lists the distinct years of the circle bets, ascending, to members only', async () => {
+            const alice = await createUser(prisma, 'alice');
+            const bob = await createUser(prisma, 'bob');
+            const outsider = await createUser(prisma, 'outsider');
+            const circle = await createCircle(prisma, [alice, bob]);
+            const otherCircle = await createCircle(prisma, [outsider]);
+            await createBet(prisma, alice, circle, [], 2027);
+            await createBet(prisma, alice, circle, [], 2025);
+            await createBet(prisma, bob, circle, [], 2027);
+            await createBet(prisma, outsider, otherCircle, [], 2020);
+
+            const member = await as(alice.clerkId).get(`/circle/${circle.id}`).expect(200);
+            const stranger = await as(outsider.clerkId).get(`/circle/${circle.id}`).expect(200);
+
+            expect(member.body.betYears).toEqual([2025, 2027]);
+            expect(stranger.body.betYears).toEqual([]);
+        });
+
+        it('returns an empty betYears to a member of a circle without bets', async () => {
+            const alice = await createUser(prisma, 'alice');
+            const circle = await createCircle(prisma, [alice]);
+
+            const member = await as(alice.clerkId).get(`/circle/${circle.id}`).expect(200);
+
+            expect(member.body.betYears).toEqual([]);
+        });
+
         it('resolves an invite code without exposing the member list', async () => {
             const alice = await createUser(prisma, 'alice');
             const joiner = await createUser(prisma, 'joiner');
