@@ -24,7 +24,7 @@ API:
 - `Celebrity.status` used in scoring; a read path that leaks a foreign PENDING (missing the
   `OR[{APPROVED},{PENDING, proposedBy: viewer}]` filter or the `findOne` 404); `proposedBy`/
   `proposedAt` exposed outside the admin payload
-- a bet write that skips `assertCanBet` or `assertNoDeceased`; a `seasonId` on `Bet`; a hardcoded
+- a bet write that skips `assertCanBet` or `assertPickable`; a `seasonId` on `Bet`; a hardcoded
   current year instead of `SeasonsService.getActiveYear()`
 - a player route returning a `betId` (or the full `CelebritiesOnBet`) next to a celebrity; a
   proposal DTO accepting `death`

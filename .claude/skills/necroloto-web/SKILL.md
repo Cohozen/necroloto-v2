@@ -108,8 +108,15 @@ pure `inProgressSeasonYear` (season with `openDate ≤ now ≤ closeDate`) and `
 `adapters.ts`: default = season being played if the circle has bets for it, else the latest bet year
 among the tabs, else the current year; years without bets are disabled (`YearTabs` `disabledYears`,
 `aria-pressed` on the selected one, never disabled). `CelebrityForm`'s scoring preview and the potential points of a
-living celebrity (`celebrityPoints` in `adapters.ts`) use the UTC year, like the scoring; ages come
-from `ageInYears` of `@necroloto/shared/scoring`.
+living celebrity (`celebrityPoints` in `adapters.ts`) use the UTC year, like the scoring (the fiche uses the active season year, each bettor row its bet year via
+`celebrityPoints(c, year)`); ages come from `ageInYears` of `@necroloto/shared/scoring`.
+`CelebritySummary.tooYoung` (`toCelebritySummary(c, seasonYear)`, from `isTooYoungToBet`) greys out the
+draft card with a "−18 ans" badge, unless already selected (so an existing bet can drop it).
+`ProposeCelebrityDialog.onProposed(celebrity)` returns whether the draft added it: the draft refuses
+(toast) to auto-add an under-18 proposal and the dialog then skips its success toast. The Wikidata
+search results don't flag minors. Vite keeps the pre-bundled `@necroloto/shared/scoring`: after a shared
+change, `pnpm --filter necroloto-web dev` needs `--force` (or delete `apps/web/node_modules/.vite`);
+Playwright already starts Vite with `--force`.
 
 ## Screens
 

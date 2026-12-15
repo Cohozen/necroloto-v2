@@ -90,10 +90,15 @@ Invariants summarized in `AGENTS.md` ("Invariants"). This skill carries the mech
   existing bet — the "rallonge"); `before`/`closed` → 403; `none` (no season row for the year) → 403 too
   (`isBettingOpen` is false as well; `CreateBetDto.year` is `@IsInt`). The front mirrors this from
   `CircleSummary.seasonPhase` (+ `allowEdit`/`allowNewBet`).
-- `assertNoDeceased(ids, year)` runs after `resolveCelebrityIds`, before any write: a celebrity dead
-  **before** the season can't be picked (trusts the stored `Celebrity.death`, no Wikidata call). A
-  death in the **bet's own year is allowed** (the winning pick); only `deathYear(death) !== bet.year`
-  → **400** naming the offending celebrities.
+- `assertPickable(ids, year)` runs after `resolveCelebrityIds`, before any write (one query): a
+  celebrity dead **before** the season can't be picked (trusts the stored `Celebrity.death`, no
+  Wikidata call). A death in the **bet's own year is allowed** (the winning pick); only
+  `deathYear(death) !== bet.year` → **400** naming the offending celebrities. From the 2027 season it
+  also refuses (400, naming them) picks under 18 on January 1st of the bet year (`isTooYoungToBet`,
+  `MIN_BETTING_AGE` of `@necroloto/shared/scoring`); a missing birth date passes.
+- **Scoring scale** (`calculPointByCelebrity`): deaths up to 2026 keep the legacy scale (≥85→1 … else 5),
+  deaths from `DECADE_SCALE_FROM_YEAR` (2027) use a decade scale (90+→1 … 18-29→8, under 18→0). A death
+  only scores bets of its own year, so the death year picks the scale and past leaderboards never move.
 - A duplicate bet (`@@unique([userId, circleId, year])` P2002) → **409**.
 - **A bet always belongs to a circle**: `CreateBetDto.circleId` is required (400 without it) and
   `BetsService.create` always checks the membership (403 for a non-member or an empty string), then

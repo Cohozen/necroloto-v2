@@ -1,7 +1,7 @@
 # Necroloto V2
 
 Jeu de pronostics entre amis : chaque 31 décembre, on liste des célébrités
-susceptibles de mourir l'année suivante. Un décès rapporte des points (1 à 5,
+susceptibles de mourir l'année suivante. Un décès rapporte des points (de 1 à 8,
 **plus la personne est jeune, plus ça rapporte**). On joue en « cercles » (groupes).
 
 Cette V2 reconstruit le projet sur une base propre et découplée, prête pour une
@@ -142,7 +142,11 @@ activés : voir [`apps/api/DEPLOY.md`](apps/api/DEPLOY.md).
 
 ## Règles de score
 
-`points = f(âge au décès)` : ≥85 → 1, ≥75 → 2, ≥65 → 3, ≥55 → 4, sinon 5.
+`points = f(âge au décès)`. Pour un décès jusqu'en 2026, barème historique : ≥85 → 1, ≥75 → 2,
+≥65 → 3, ≥55 → 4, sinon 5. Pour un décès à partir de 2027, barème par décennie : 90+ → 1, 80-89 → 2,
+70-79 → 3, 60-69 → 4, 50-59 → 5, 40-49 → 6, 30-39 → 7, 18-29 → 8, moins de 18 ans → 0.
+À partir de la saison 2027, on ne peut pas parier sur une célébrité de moins de 18 ans au 1er janvier
+de la saison. Une date de naissance inconnue n'est pas bloquante.
 Un décès ne rapporte qu'aux paris **de l'année du décès**. Source de vérité :
 [`packages/shared/src/scoring.ts`](packages/shared/src/scoring.ts).
 

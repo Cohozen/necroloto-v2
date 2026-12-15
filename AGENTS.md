@@ -168,7 +168,7 @@ vars + prod Supabase project); only `apps/api/.env` differs locally.
   `publicUserSelect` (`users/public-user.select.ts`), never `user: true` (skill `necroloto-api`).
 - **Bet picks are ids the caller may see** (APPROVED or own PENDING), at most the circle's `maxBetCelebrities`
   (1–100, default 50): no name matching or celebrity creation from a bet.
-- **Bet writes** go through `assertCanBet` (season phase) and `assertNoDeceased` before any write.
+- **Bet writes** go through `assertCanBet` (season phase) and `assertPickable` (deceased picks, and under-18 picks from the 2027 season) before any write.
   A bet always has a circle (`circleId` required, membership checked); `Bet.circleId` stays
   nullable only for the 7 legacy V1 bets in prod, read-only.
 - **Bet secrecy is server-side**: other members' picks stay hidden until the season is revealed

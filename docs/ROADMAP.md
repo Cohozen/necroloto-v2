@@ -33,7 +33,8 @@ _Reste en suspens_ : relancer le bulk-enrich en prod pour peupler les facettes.
 ## 🎯 Backlog priorisable
 
 - 📧 **Notifications — canal e-mail** — sur le même store, diffusion par **e-mail** via **Resend**.
-- 🏆 **Refonte du système de points + cote** — le barème actuel est « trop plat ». Pondérer
+- 🏆 **Refonte du système de points + cote** — le barème par décennie (2027+) reste « plat »,
+  sans cote par célébrité. Pondérer
   le gain par une **cote** par célébrité (dérivée de l'âge / état de santé via Wikidata, ou
   ajustée à la main en admin), bonus de précision (mois / cause), malus, séries. Logique
   centralisée dans `packages/shared/scoring` (`calculPointByCelebrity`) — garder

@@ -28,7 +28,7 @@ Three levels, pick the one that proves the behaviour, often two:
   output (copy the existing tests' style).
 - **Unit — `apps/api`**: Jest, `*.spec.ts` **co-located** next to the file under test (root `src`).
   `Test.createTestingModule` with `PrismaService` and the other injected services **mocked** by
-  plain `jest.fn()` objects. For a pure rule (`assertCanBet`, `assertNoDeceased`,
+  plain `jest.fn()` objects. For a pure rule (`assertCanBet`, `assertPickable`,
   `getActiveYear`, a mapping). Fake time with `jest.useFakeTimers().setSystemTime(...)`.
 - **API e2e — `apps/api/test/*.e2e-spec.ts`**: the real `AppModule` over HTTP (supertest) on the
   local test database `necroloto_test`. For anything a route decides: guards, visibility, secrecy,
