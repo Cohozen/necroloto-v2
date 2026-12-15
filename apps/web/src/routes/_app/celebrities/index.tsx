@@ -1,3 +1,4 @@
+import { isTooYoungToBet, MIN_BETTING_AGE } from '@necroloto/shared/scoring';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Check, ChevronDown, Plus, Search, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +27,12 @@ import {
     useSeasonYear,
     useUserBets,
 } from '@/lib/api/queries';
-import type { ApiBet, CelebrityFilterValues, CircleSummaryDto } from '@/lib/api/types';
+import type {
+    ApiBet,
+    ApiCelebrity,
+    CelebrityFilterValues,
+    CircleSummaryDto,
+} from '@/lib/api/types';
 import { DEFAULT_BET_CELEBRITIES } from '@/lib/circles/betLimit';
 
 export const Route = createFileRoute('/_app/celebrities/')({
@@ -134,8 +140,11 @@ function DraftScreen({ year, bets, circles }: DraftScreenProps) {
 
     // The server paginates living-only picks, alphabetically, filtered by search.
     const cards = useMemo(
-        () => (catalogueQuery.data?.pages.flatMap((p) => p.items) ?? []).map(toCelebritySummary),
-        [catalogueQuery.data],
+        () =>
+            (catalogueQuery.data?.pages.flatMap((p) => p.items) ?? []).map((c) =>
+                toCelebritySummary(c, year),
+            ),
+        [catalogueQuery.data, year],
     );
 
     const toggle = (id: string) => {
@@ -149,14 +158,22 @@ function DraftScreen({ year, bets, circles }: DraftScreenProps) {
     };
 
     // A freshly proposed celebrity is added straight to the selection (the
-    // catalogue refetches in the background to surface its pending card).
-    const addToSelection = (id: string) => {
+    // catalogue refetches in the background to surface its pending card), unless
+    // it is too young to be bet on this season.
+    const addToSelection = (celebrity: ApiCelebrity): boolean => {
+        if (celebrity.birth && isTooYoungToBet(new Date(celebrity.birth), year)) {
+            toast.error(
+                `${celebrity.name} a moins de ${MIN_BETTING_AGE} ans au 1er janvier ${year} : impossible de la parier.`,
+            );
+            return false;
+        }
         setSelected((prev) => {
-            if (prev.has(id) || prev.size >= total) return prev;
+            if (prev.has(celebrity.id) || prev.size >= total) return prev;
             const next = new Set(prev);
-            next.add(id);
+            next.add(celebrity.id);
             return next;
         });
+        return true;
     };
 
     // Infinite scroll: load the next page when the sentinel scrolls into view.
@@ -278,7 +295,7 @@ function DraftScreen({ year, bets, circles }: DraftScreenProps) {
                         celebrity={celebrity}
                         selected={selected.has(celebrity.id)}
                         onToggle={toggle}
-                        disabled={locked}
+                        disabled={locked || (celebrity.tooYoung && !selected.has(celebrity.id))}
                     />
                 ))}
             </div>

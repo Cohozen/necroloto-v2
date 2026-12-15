@@ -9,12 +9,15 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { useProposeCelebrity, useWikidataSearch } from '@/lib/api/queries';
-import type { ProposeCelebrityPayload, WikidataSummaryDto } from '@/lib/api/types';
+import type { ApiCelebrity, ProposeCelebrityPayload, WikidataSummaryDto } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
 interface ProposeCelebrityDialogProps {
-    /** Called with the (created or deduped) celebrity id to add to the draft. */
-    onProposed: (celebrityId: string) => void;
+    /**
+     * Called with the (created or deduped) celebrity; returns whether the draft
+     * added it (it toasts its own refusal otherwise).
+     */
+    onProposed: (celebrity: ApiCelebrity) => boolean;
     children: ReactNode;
 }
 
@@ -41,8 +44,9 @@ export function ProposeCelebrityDialog({ onProposed, children }: ProposeCelebrit
     const submit = (payload: ProposeCelebrityPayload) => {
         propose.mutate(payload, {
             onSuccess: (celebrity) => {
-                onProposed(celebrity.id);
+                const added = onProposed(celebrity);
                 setOpen(false);
+                if (!added) return;
                 toast.success(
                     celebrity.status === 'PENDING'
                         ? `${celebrity.name} ajoutée — en attente de validation.`

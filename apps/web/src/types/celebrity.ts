@@ -23,6 +23,8 @@ export interface CelebritySummary {
     gender?: string;
     /** Portrait URL (Wikidata/upload), when known — falls back to a monogram. */
     photo?: string;
+    /** Under 18 on January 1st of the season: cannot be picked (from 2027). */
+    tooYoung: boolean;
 }
 
 /**

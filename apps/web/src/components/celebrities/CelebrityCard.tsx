@@ -15,7 +15,8 @@ interface CelebrityCardProps {
 
 /** Selectable celebrity card for the draft grid (nl-celeb). */
 export function CelebrityCard({ celebrity, selected, onToggle, disabled }: CelebrityCardProps) {
-    const { id, name, age, born, role, status, proposalStatus, gender, photo } = celebrity;
+    const { id, name, age, born, role, status, proposalStatus, gender, photo, tooYoung } =
+        celebrity;
     const isPending = proposalStatus === 'pending';
     const meta = [age > 0 ? `${age} ans` : null, born > 0 ? `${born}` : null]
         .filter(Boolean)
@@ -62,6 +63,11 @@ export function CelebrityCard({ celebrity, selected, onToggle, disabled }: Celeb
                 {isPending && (
                     <Badge variant="secondary" className="h-6 px-1 text-[10px] md:text-xs px-2.5">
                         En attente
+                    </Badge>
+                )}
+                {tooYoung && (
+                    <Badge variant="secondary" className="h-6 px-1 text-[10px] md:text-xs px-2.5">
+                        −18 ans
                     </Badge>
                 )}
             </div>

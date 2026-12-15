@@ -1,7 +1,12 @@
 // Maps API DTOs (Api*) to the UI domain types consumed by the screens. Keeps the
 // transformation in one place so routes only deal with view models.
 
-import { ageInYears, calculPointByCelebrity, deathYear } from '@necroloto/shared/scoring';
+import {
+    ageInYears,
+    calculPointByCelebrity,
+    deathYear,
+    isTooYoungToBet,
+} from '@necroloto/shared/scoring';
 import type { AdminCelebrity } from '@/types/admin';
 import type {
     Bettor,
@@ -201,8 +206,11 @@ export function toAdminCelebrity(c: ApiCelebrityListItem): AdminCelebrity {
     };
 }
 
-/** API celebrity → catalogue card view model. Age/born derived from `birth`. */
-export function toCelebritySummary(c: ApiCelebrity): CelebritySummary {
+/**
+ * API celebrity → catalogue card view model. Age/born derived from `birth`;
+ * `tooYoung` flags a pick refused for `seasonYear` (unknown birth is let through).
+ */
+export function toCelebritySummary(c: ApiCelebrity, seasonYear: number): CelebritySummary {
     const bornYear = c.birth ? new Date(c.birth).getUTCFullYear() : 0;
     const ageEnd = c.death ? new Date(c.death) : new Date();
     const age = c.birth ? ageInYears(new Date(c.birth), ageEnd) : 0;
@@ -218,6 +226,7 @@ export function toCelebritySummary(c: ApiCelebrity): CelebritySummary {
         nationality: c.nationality ?? undefined,
         gender: c.gender ?? undefined,
         photo: c.photo ?? undefined,
+        tooYoung: !!c.birth && isTooYoungToBet(new Date(c.birth), seasonYear),
     };
 }
 
@@ -232,15 +241,24 @@ function longDateLabel(iso: string): string {
 
 /**
  * Celebrity points: awarded points if deceased, else the potential value if they
- * died at the end of the current year. Uses the shared scoring source of truth.
+ * died at the end of `year` (the season's scale applies). Uses the shared scoring
+ * source of truth.
  */
-function celebrityPoints(c: Pick<ApiCelebrity, 'birth' | 'death'>): number {
+function celebrityPoints(
+    c: Pick<ApiCelebrity, 'birth' | 'death'>,
+    year = new Date().getUTCFullYear(),
+): number {
     if (!c.birth) return 0;
     const birth = new Date(c.birth);
-    const death = c.death
-        ? new Date(c.death)
-        : new Date(Date.UTC(new Date().getUTCFullYear(), 11, 31));
+    const death = c.death ? new Date(c.death) : new Date(Date.UTC(year, 11, 31));
     return calculPointByCelebrity(birth, death);
+}
+
+/** Points shown on a bettor row: awarded, potential (on the bet year's scale) or none. */
+function bettorPoints(outcome: Bettor['outcome'], awarded: number, potential: number): number {
+    if (outcome === 'scored') return awarded;
+    if (outcome === 'potential') return potential;
+    return 0;
 }
 
 /**
@@ -254,8 +272,8 @@ export function toCelebrityDetail(
     activeYear: number,
 ): CelebrityDetail {
     const dead = !!c.death;
-    const points = celebrityPoints(c);
-    const summary = toCelebritySummary(c);
+    const points = celebrityPoints(c, activeYear);
+    const summary = toCelebritySummary(c, activeYear);
 
     const visibleBets = c.CelebritiesOnBet.filter(
         (e) => e.bet.circleId && myCircleIds.has(e.bet.circleId),
@@ -275,7 +293,7 @@ export function toCelebrityDetail(
             year: e.bet.year,
             isYou,
             outcome,
-            points: outcome === 'scored' ? e.points : outcome === 'potential' ? points : 0,
+            points: bettorPoints(outcome, e.points, celebrityPoints(c, e.bet.year)),
         };
     });
 

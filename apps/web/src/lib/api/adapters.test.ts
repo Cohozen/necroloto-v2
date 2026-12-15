@@ -388,7 +388,7 @@ describe('toAdminCelebrity', () => {
 describe('toCelebritySummary', () => {
     it('computes the current age of a living celebrity from now', () => {
         // 1950-01-01 -> 2026-06-15: 76.
-        const summary = toCelebritySummary(celebrity({ category: 'Cinéma' }));
+        const summary = toCelebritySummary(celebrity({ category: 'Cinéma' }), 2026);
         expect(summary.age).toBe(76);
         expect(summary.born).toBe(1950);
         expect(summary.status).toBe('alive');
@@ -396,20 +396,24 @@ describe('toCelebritySummary', () => {
     });
 
     it('computes the age at death for a deceased celebrity', () => {
-        const summary = toCelebritySummary(celebrity({ death: '2010-01-01T00:00:00.000Z' }));
+        const summary = toCelebritySummary(celebrity({ death: '2010-01-01T00:00:00.000Z' }), 2026);
         expect(summary.age).toBe(60);
         expect(summary.status).toBe('deceased');
     });
 
     it('does not count a birthday that has not happened yet (UTC dates)', () => {
         // 1950-06-16 -> 2026-06-15: still 75.
-        expect(toCelebritySummary(celebrity({ birth: '1950-06-16T00:00:00.000Z' })).age).toBe(75);
+        expect(toCelebritySummary(celebrity({ birth: '1950-06-16T00:00:00.000Z' }), 2026).age).toBe(
+            75,
+        );
         // 1950-06-15 -> 2026-06-15: birthday today, 76.
-        expect(toCelebritySummary(celebrity({ birth: '1950-06-15T00:00:00.000Z' })).age).toBe(76);
+        expect(toCelebritySummary(celebrity({ birth: '1950-06-15T00:00:00.000Z' }), 2026).age).toBe(
+            76,
+        );
     });
 
     it('returns age 0 and born 0 without a birth date, nulls become undefined', () => {
-        const summary = toCelebritySummary(celebrity({ birth: null }));
+        const summary = toCelebritySummary(celebrity({ birth: null }), 2026);
         expect(summary.age).toBe(0);
         expect(summary.born).toBe(0);
         expect(summary.role).toBeUndefined();
@@ -418,7 +422,34 @@ describe('toCelebritySummary', () => {
     });
 });
 
+describe('toCelebritySummary: under-18 picks', () => {
+    it('flags a celebrity under 18 on January 1st of a decade-scale season', () => {
+        const birth = '2009-01-02T00:00:00.000Z'; // turns 18 on 2027-01-02
+        expect(toCelebritySummary(celebrity({ birth }), 2027).tooYoung).toBe(true);
+        expect(
+            toCelebritySummary(celebrity({ birth: '2009-01-01T00:00:00.000Z' }), 2027).tooYoung,
+        ).toBe(false);
+    });
+
+    it('never flags a legacy season nor an unknown birth date', () => {
+        const minor = celebrity({ birth: '2015-06-15T00:00:00.000Z' });
+        expect(toCelebritySummary(minor, 2026).tooYoung).toBe(false);
+        expect(toCelebritySummary(celebrity({ birth: null }), 2027).tooYoung).toBe(false);
+    });
+});
+
 describe('potential points of a living celebrity', () => {
+    it('uses the season year of the fiche, so the 2027 scale shows while betting for 2027', () => {
+        vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
+        // Born 1940-06-15: 86 on 2026-12-31 (legacy: 1 point), 87 on 2027-12-31 (decade: 2).
+        const living = {
+            ...celebrity({ birth: '1940-06-15T00:00:00.000Z' }),
+            CelebritiesOnBet: [],
+        };
+        expect(toCelebrityDetail(living, new Set(), 'me', 2026).points).toBe(1);
+        expect(toCelebrityDetail(living, new Set(), 'me', 2027).points).toBe(2);
+    });
+
     it('uses the UTC year of now, not the local one', () => {
         // 2026-12-31T23:30Z is already 2027 in Europe/Paris. Born 1962-06-15: aged 64 on
         // 2026-12-31 (4 points) but 65 on 2027-12-31 (3 points).
@@ -484,6 +515,18 @@ describe('toCelebrityDetail', () => {
             bettors: [],
             impactedBettors: 0,
         });
+    });
+
+    it('shows a potential bettor row on the scale of its bet year', () => {
+        // Born 1940-06-15: 86 on 2026-12-31 (legacy: 1 point), 87 on 2027-12-31 (decade: 2).
+        const result = toCelebrityDetail(
+            detail([bettorEntry('b2027', 'me', 2027, 0)], { birth: '1940-06-15T00:00:00.000Z' }),
+            mine,
+            'me',
+            2026,
+        );
+        expect(result.points).toBe(1);
+        expect(result.bettors[0]).toMatchObject({ outcome: 'potential', points: 2 });
     });
 
     it('renders a French long death date and the awarded points', () => {
