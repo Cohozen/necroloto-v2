@@ -3,6 +3,8 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { appendFilterParams } from '@/lib/celebrities/facets';
+import type { CircleYearTabs } from '@/types/season';
+import { inProgressSeasonYear, pickCircleYearTabs } from './adapters';
 import { useApiClient } from './context';
 import { useCurrentUser } from './currentUser';
 import { toastApiError } from './errors';
@@ -667,18 +669,20 @@ export function useSeasonYear(): number {
 }
 
 /**
- * Drives the leaderboard year selector: the list of configured season years
- * (ascending) and the default year (active season). Falls back to the current
- * calendar year when no season exists.
+ * Drives the year selector of a circle's tabs (Classement / Paris): the configured season
+ * years, defaulting to the season being played (not the one open for bets) when the circle
+ * has bets for it, and greying the years without any bet in the circle.
  */
-export function useSeasonYearTabs(): { years: number[]; defaultYear: number } {
+export function useSeasonYearTabs(betYears: number[] | undefined): CircleYearTabs {
     const { data } = useSeasons();
-    const defaultYear = useSeasonYear();
-    const years = (data ?? []).map((s) => s.year).sort((a, b) => a - b);
-    return {
-        years: years.length ? years : [defaultYear],
-        defaultYear,
-    };
+    const activeYear = useSeasonYear();
+    const seasons = data ?? [];
+    const currentYear = inProgressSeasonYear(seasons) ?? activeYear;
+    return pickCircleYearTabs(
+        seasons.map((season) => season.year),
+        currentYear,
+        betYears,
+    );
 }
 
 // --- Notifications ---

@@ -255,7 +255,24 @@ async function deleteWebCreatedCircles() {
     });
 }
 
+/** Adds (or removes) a closed season for the previous UTC year, a second tab in the year selector. */
+async function setWebPastSeasonPresent(present) {
+    await withTestClient(async (client) => {
+        await client.query(
+            `DELETE FROM "Season" WHERE year = extract(year from now() at time zone 'utc') - 1`,
+        );
+        if (!present) return;
+        await client.query(
+            `INSERT INTO "Season" (id, year, "betStartDate", "betEndDate", "openDate", "closeDate", "updatedAt")
+             VALUES (gen_random_uuid(), extract(year from now() at time zone 'utc') - 1,
+                     now() - interval '700 days', now() - interval '600 days',
+                     now() - interval '500 days', now() - interval '400 days', now())`,
+        );
+    });
+}
+
 module.exports = {
+    setWebPastSeasonPresent,
     addWebCircleMember,
     deleteWebCreatedCircles,
     makeE2eUserWebCircleAdmin,

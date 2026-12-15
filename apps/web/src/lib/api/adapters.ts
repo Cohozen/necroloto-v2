@@ -19,7 +19,7 @@ import type {
 } from '@/types/circle';
 import type { DeathFeedEntry } from '@/types/feed';
 import type { LeaderboardEntry, LeaderPick } from '@/types/leaderboard';
-import type { Season, SeasonStatus } from '@/types/season';
+import type { CircleYearTabs, Season, SeasonStatus } from '@/types/season';
 import type { AvatarPerson } from '@/types/user';
 import type {
     ApiBet,
@@ -398,6 +398,43 @@ export function nextCountdownTarget(
 export function isSeasonRevealed(season: ApiSeason | undefined, now: number = Date.now()): boolean {
     if (!season) return true;
     return now >= new Date(season.openDate).getTime();
+}
+
+/**
+ * Year of the season being played now (`openDate ≤ now ≤ closeDate`), unlike the API's
+ * active season, which already switches to N+1 while its bets are open.
+ */
+export function inProgressSeasonYear(
+    seasons: ApiSeason[],
+    now: number = Date.now(),
+): number | undefined {
+    const current = seasons.find(
+        (season) =>
+            new Date(season.openDate).getTime() <= now &&
+            now <= new Date(season.closeDate).getTime(),
+    );
+    return current?.year;
+}
+
+/**
+ * Year tabs of a circle. Defaults to `currentYear` when the circle has bets for it, else to
+ * its latest year with bets among the tabs. Nothing is greyed until `betYears` is known.
+ */
+export function pickCircleYearTabs(
+    seasonYears: number[],
+    currentYear: number,
+    betYears: number[] | undefined,
+): CircleYearTabs {
+    const sorted = [...seasonYears].sort((a, b) => a - b);
+    const years = sorted.length ? sorted : [currentYear];
+    if (!betYears) return { years, defaultYear: currentYear, disabledYears: [] };
+
+    const disabledYears = years.filter((year) => !betYears.includes(year));
+    const selectableBetYears = years.filter((year) => betYears.includes(year));
+    if (betYears.includes(currentYear) || selectableBetYears.length === 0) {
+        return { years, defaultYear: currentYear, disabledYears };
+    }
+    return { years, defaultYear: Math.max(...selectableBetYears), disabledYears };
 }
 
 /** Season DTO → UI view model with a derived status. */

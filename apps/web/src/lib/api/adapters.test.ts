@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     initialsOf,
+    inProgressSeasonYear,
     isSeasonRevealed,
     monthYearLabel,
     nextCountdownTarget,
+    pickCircleYearTabs,
     relativeDayLabel,
     seasonStatus,
     toAdminCelebrity,
@@ -784,5 +786,103 @@ describe('toSeason', () => {
             closeDate: dto.closeDate,
             status: 'open',
         });
+    });
+});
+
+describe('inProgressSeasonYear', () => {
+    const y2026 = season({
+        year: 2026,
+        openDate: '2026-03-01T00:00:00.000Z',
+        closeDate: '2026-12-31T23:59:59.000Z',
+    });
+    const y2027 = season({
+        year: 2027,
+        openDate: '2027-03-01T00:00:00.000Z',
+        closeDate: '2027-12-31T23:59:59.000Z',
+    });
+    const at = (iso: string) => new Date(iso).getTime();
+
+    it('returns the season being played, not the one whose bets are open', () => {
+        // 2027 bets open in December 2026 but its season has not started
+        expect(inProgressSeasonYear([y2027, y2026], at('2026-12-15T00:00:00Z'))).toBe(2026);
+    });
+
+    it('includes both boundaries', () => {
+        expect(inProgressSeasonYear([y2026], at('2026-03-01T00:00:00Z'))).toBe(2026);
+        expect(inProgressSeasonYear([y2026], at('2026-12-31T23:59:59Z'))).toBe(2026);
+    });
+
+    it('is undefined before openDate and after closeDate', () => {
+        expect(inProgressSeasonYear([y2026], at('2026-02-28T23:59:59Z'))).toBeUndefined();
+        expect(inProgressSeasonYear([y2026], at('2027-01-01T00:00:00Z'))).toBeUndefined();
+    });
+
+    it('is undefined without seasons', () => {
+        expect(inProgressSeasonYear([], at('2026-12-15T00:00:00Z'))).toBeUndefined();
+    });
+
+    it('defaults now to the current time', () => {
+        expect(inProgressSeasonYear([season({ year: 2026 })])).toBe(2026); // 2026-06-15
+    });
+});
+
+describe('pickCircleYearTabs', () => {
+    it('falls back to the current year when there is no season', () => {
+        expect(pickCircleYearTabs([], 2026, undefined)).toEqual({
+            years: [2026],
+            defaultYear: 2026,
+            disabledYears: [],
+        });
+    });
+
+    it('sorts the years without mutating the input', () => {
+        const input = [2027, 2025, 2026];
+        expect(pickCircleYearTabs(input, 2026, undefined).years).toEqual([2025, 2026, 2027]);
+        expect(input).toEqual([2027, 2025, 2026]);
+    });
+
+    it('defaults to the current year and disables nothing while betYears is unknown', () => {
+        expect(pickCircleYearTabs([2025, 2026, 2027], 2026, undefined)).toEqual({
+            years: [2025, 2026, 2027],
+            defaultYear: 2026,
+            disabledYears: [],
+        });
+    });
+
+    it('defaults to the current year when the circle has bets for it, greying the other years', () => {
+        expect(pickCircleYearTabs([2025, 2026, 2027], 2026, [2026, 2027])).toEqual({
+            years: [2025, 2026, 2027],
+            defaultYear: 2026,
+            disabledYears: [2025],
+        });
+    });
+
+    it('defaults to the latest year with bets when the current year has none', () => {
+        expect(pickCircleYearTabs([2024, 2025, 2026], 2026, [2024, 2025])).toEqual({
+            years: [2024, 2025, 2026],
+            defaultYear: 2025,
+            disabledYears: [2026],
+        });
+    });
+
+    it('defaults to the current year and greys every year when the circle has no bet', () => {
+        expect(pickCircleYearTabs([2025, 2026], 2026, [])).toEqual({
+            years: [2025, 2026],
+            defaultYear: 2026,
+            disabledYears: [2025, 2026],
+        });
+    });
+
+    it('never defaults to a bet year missing from the tabs', () => {
+        expect(pickCircleYearTabs([2026, 2027], 2026, [2025])).toEqual({
+            years: [2026, 2027],
+            defaultYear: 2026,
+            disabledYears: [2026, 2027],
+        });
+        expect(pickCircleYearTabs([2025, 2026, 2027], 2026, [2025, 2030]).defaultYear).toBe(2025);
+    });
+
+    it('ignores bet years without a season', () => {
+        expect(pickCircleYearTabs([2026], 2026, [2020, 2026]).disabledYears).toEqual([]);
     });
 });

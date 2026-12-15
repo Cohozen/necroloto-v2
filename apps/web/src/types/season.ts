@@ -21,3 +21,11 @@ export const SEASON_STATUS_LABEL: Record<SeasonStatus, string> = {
     'bets-open': 'Paris ouverts',
     closed: 'Clôturée',
 };
+
+/** Year selector of a circle's tabs: every season year, the default one and the greyed ones. */
+export interface CircleYearTabs {
+    years: number[];
+    defaultYear: number;
+    /** Season years without any bet in the circle. */
+    disabledYears: number[];
+}

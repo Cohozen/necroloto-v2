@@ -20,16 +20,16 @@ const circleRoute = getRouteApi('/_app/circles/$id');
 /** "Paris" tab — every member's bet for the selected season (secret until open). */
 function CircleBets() {
     const { id } = Route.useParams();
-    const { years, defaultYear } = useSeasonYearTabs();
+    const circle = useCircleDetail(id);
+    const { years, defaultYear, disabledYears } = useSeasonYearTabs(circle.data?.betYears);
     const navigate = circleRoute.useNavigate();
-    // Undefined until the user picks a year → falls back to the active season's year.
+    // Undefined until the user picks a year → falls back to the season being played.
     const { year: picked } = circleRoute.useSearch();
     const year = picked ?? defaultYear;
     const setYear = (next: number) =>
         navigate({ search: (prev) => ({ ...prev, year: next }), replace: true });
     const { user } = useCurrentUser();
 
-    const circle = useCircleDetail(id);
     const betsQuery = useCircleBets(id, year);
     const seasons = useSeasons();
     const season = seasons.data?.find((s) => s.year === year);
@@ -55,12 +55,18 @@ function CircleBets() {
                         value={year}
                         onValueChange={setYear}
                         years={years}
+                        disabledYears={disabledYears}
                         className="hidden md:inline-flex"
                     />
                 </div>
                 <CircleTabs id={id} active="bets" />
                 <div className="flex md:hidden items-center gap-3">
-                    <YearTabs value={year} onValueChange={setYear} years={years} />
+                    <YearTabs
+                        value={year}
+                        onValueChange={setYear}
+                        years={years}
+                        disabledYears={disabledYears}
+                    />
                 </div>
             </div>
 

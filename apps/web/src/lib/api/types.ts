@@ -189,6 +189,8 @@ export interface ApiCircle {
     createdAt: string;
     updatedAt: string;
     memberships?: ApiMembership[];
+    /** Years with at least one bet in the circle (`GET /circle/:id` only, `[]` for a non-member). */
+    betYears?: number[];
 }
 
 // --- Aggregate DTOs (custom endpoints added for the front) ---

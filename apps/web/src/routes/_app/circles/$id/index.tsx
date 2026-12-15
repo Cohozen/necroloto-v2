@@ -24,9 +24,10 @@ const circleRoute = getRouteApi('/_app/circles/$id');
 
 function CircleLeaderboard() {
     const { id } = Route.useParams();
-    const { years, defaultYear } = useSeasonYearTabs();
+    const circle = useCircleDetail(id);
+    const { years, defaultYear, disabledYears } = useSeasonYearTabs(circle.data?.betYears);
     const navigate = circleRoute.useNavigate();
-    // Undefined until the user picks a year → falls back to the active season's year.
+    // Undefined until the user picks a year → falls back to the season being played.
     const { year: picked } = circleRoute.useSearch();
     const year = picked ?? defaultYear;
     const setYear = (next: number) =>
@@ -34,7 +35,6 @@ function CircleLeaderboard() {
     const [inviteOpen, setInviteOpen] = useState(false);
     const { user } = useCurrentUser();
 
-    const circle = useCircleDetail(id);
     const rankQuery = useCircleRank(id, year);
     const seasons = useSeasons();
     // Picks stay secret until the season opens AND the circle shows bets (the
@@ -68,6 +68,7 @@ function CircleLeaderboard() {
                             value={year}
                             onValueChange={setYear}
                             years={years}
+                            disabledYears={disabledYears}
                             className="hidden md:inline-flex"
                         />
                         <Button variant="outline" size="sm" onClick={() => setInviteOpen(true)}>
@@ -77,7 +78,12 @@ function CircleLeaderboard() {
                 </div>
                 <CircleTabs id={id} active="leaderboard" />
                 <div className="flex md:hidden items-center gap-3">
-                    <YearTabs value={year} onValueChange={setYear} years={years} />
+                    <YearTabs
+                        value={year}
+                        onValueChange={setYear}
+                        years={years}
+                        disabledYears={disabledYears}
+                    />
                 </div>
             </div>
 
